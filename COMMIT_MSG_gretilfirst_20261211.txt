@@ -1,0 +1,22 @@
+The e-text first: stop re-reading witnessed scans, measure each witness, batch English, release with credit (GRETIL_FIRST_P0, WITNESS_FIRST, WITNESS_BATCH, WITNESS_RELEASE, DOCS131 2026_12_11)
+
+- GRETIL_FIRST_P0 (patch_gretil_first_p0): repair_auto.py leaves a scan with an e-text witness out of the paid vision
+  rounds unless the owner confirmed "scan"; translate_passages.py translates a text once (a scan or its witness is
+  refused while the other has the translation, unless confirmed, --both or SA_ALLOW_BOTH=1); repair_text.py --release
+  asks a witness for English only; text_path.py charts the e-text first. Replay clauses in five older tests.
+- WITNESS_FIRST: scripts/witness_first.py measures each witness against its scan (free, read-only): coverage, words
+  that matter where both OCR readings agree, an estimate for the unsure words; the owner's rule and a words rule side
+  by side; --confirm / --unconfirm write data/witness_confirmed.jsonl. patch_witness_first_page: the desk page
+  /witness-first with Confirm and Undo, and the Library's verdict for the one-translation refusal.
+- WITNESS_BATCH (patch_witness_batch): scripts/witness_batch.py translates confirmed witnesses to English by the
+  Message Batches API with a cached prompt, within the Claude credit (reserve, worst-case budget, no double submit,
+  a lock, per-batch collect, forget/record).
+- WITNESS_RELEASE (patch_witness_release): corpus_sync.py sends a released witness with its licence and data-entry
+  credit once the site can show it (C32); a live witness is kept as it is when its credit cannot be completed; scans
+  are never withdrawn by themselves. docs/cloud/C32_witness_credit_2026-12-11.sql; handover/srangam_witness_credit_
+  2026_12_11.diff for the site.
+- docs/FRONTEND_ONE_2026-12-11.md: one frontend for the site and an offline app, in phases.
+- DOCS131: ASKS section 43, STATE 65, RUNBOOK "11 Dec, late", the plan's decisions answered.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012GV6prdH83N35cbruZzgTk

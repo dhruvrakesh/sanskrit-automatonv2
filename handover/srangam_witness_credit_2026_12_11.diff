@@ -1,0 +1,484 @@
+--- a/src/lib/corpusMirror.ts
++++ b/src/lib/corpusMirror.ts
+@@ -11,6 +11,7 @@
+  */
+ import { supabase } from '@/integrations/supabase/client';
+ import { PASSAGES_PER_PAGE, type SourceRow } from '@/lib/corpusDisplay';
++import type { CreditRow } from '@/lib/textCredit';   // WITNESS_RELEASE_2026_12_11
+ 
+ const TIMEOUT_MS = 15000;
+ export const MIN_WORDS = 2;
+@@ -121,6 +122,16 @@
+   return rpc<SourceRow>('corpus_reader_sources', { p_doc: docCode });
+ }
+ 
++/**
++ * WITNESS_RELEASE_2026_12_11: the credit of one text, or with no code of every text that has one: an e-text
++ * witness's source and licence (C32, public.corpus_reader_credits). Until C32 is pasted the call fails and the reader
++ * shows what it showed before. The pages read credits only through this function (and src/lib/textCredit.ts), so
++ * the offline app can answer from its own store.
++ */
++export function loadMirrorCredits(docCode?: string | null): Promise<MirrorResult<CreditRow>> {
++  return rpc<CreditRow>('corpus_reader_credits', docCode ? { p_doc: docCode } : {});
++}
++
+ // ---- SCHOLAR_READER_2026_10_18: the scholarly English (docs/cloud/C18; src/lib/scholarReading.ts) ----
+ 
+ export interface MirrorScholarRow {
+--- a/src/pages/corpus/CorpusDoc.tsx
++++ b/src/pages/corpus/CorpusDoc.tsx
+@@ -12,6 +12,7 @@
+  * SCHOLAR_READER_2026_10_18: a verse's scholarly English (C18, corpus_reader_scholar) above its working English, and
+  * the text's count of them in the header. Asked once a text, then once a page only for a text that has them.
+  * SCHOLAR_SITE_2026_10_25: and, for such a text, a link to read it as prose (/corpus/:docCode/prose).
++ * WITNESS_RELEASE_2026_12_11: an e-text witness (<scan>__w_<site>) shows its credit and a "GRETIL e-text" badge (C32).
+  */
+ import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+ import { Helmet } from 'react-helmet-async';
+@@ -24,6 +25,7 @@
+ import { Skeleton } from '@/components/ui/skeleton';
+ import CorpusGate, { CorpusRefused } from '@/components/corpus/CorpusGate';
+ import CorpusNav from '@/components/corpus/CorpusNav';
++import TextCreditLine from '@/components/corpus/TextCredit';   // WITNESS_RELEASE_2026_12_11
+ import PassageNames from '@/components/reader/PassageNames';
+ import PassageBlock from '@/components/reader/PassageBlock';
+ import ReaderToolbar, { FootPager } from '@/components/reader/ReaderToolbar';
+@@ -33,7 +35,8 @@
+   readingsByPage, type PageStart,
+ } from '@/lib/corpusDisplay';
+ import {
+-  loadMirrorDoc, loadMirrorOutline, loadMirrorPage, loadMirrorScholar, loadMirrorScholarCount, loadMirrorSources, mirrorHref,
++  loadMirrorCredits, loadMirrorDoc, loadMirrorOutline, loadMirrorPage, loadMirrorScholar, loadMirrorScholarCount,
++  loadMirrorSources, mirrorHref,
+   outlineMissing, searchMirrorMeaning, searchMirrorWords, similarPassages, snippetParts, type MirrorOutlineRow,
+   type MirrorPassage, type MirrorResult,
+ } from '@/lib/corpusMirror';
+@@ -41,6 +44,7 @@
+ import { proseHref } from '@/lib/scholarSite';   // SCHOLAR_SITE_2026_10_25
+ import { useReaderPrefs } from '@/lib/readerPrefs';
+ import { loadPageNames, namesByPassage, parseAt, type PageName } from '@/lib/corpusLibrary';
++import { creditsByDoc, isWitnessCode } from '@/lib/textCredit';   // WITNESS_RELEASE_2026_12_11
+ 
+ const nf = new Intl.NumberFormat('en-IN');
+ const STALE = 2 * 60 * 1000;
+@@ -214,6 +218,19 @@
+     [sourcesQ.data],
+   );
+ 
++  // WITNESS_RELEASE_2026_12_11: an e-text witness's credit (C32), once a text. Until C32 is pasted the call fails and
++  // nothing changes; a text that is not a witness is not asked.
++  const creditQ = useQuery({
++    queryKey: ['mirror', 'credit', docCode],
++    queryFn: () => loadMirrorCredits(docCode),
++    enabled: !!doc && isWitnessCode(doc.doc_code),
++    staleTime: 10 * 60 * 1000,
++  });
++  const credit = useMemo(
++    () => (creditQ.data?.ok ? creditsByDoc(creditQ.data.rows).get(docCode) ?? null : null),
++    [creditQ.data, docCode],
++  );
++
+   // SCHOLAR_READER_2026_10_18: how many verses have a scholarly English, once a text (C18); then this page's, only
+   // for a text that has them. Until C18 is pasted the count fails and nothing else is asked: the reader is as before.
+   const scholarCountQ = useQuery({
+@@ -392,10 +409,11 @@
+               {doc.category ? <> &middot; {doc.category}</> : null}
+               {doc.published ? <> &middot; <Link to={`/texts/${encodeURIComponent(doc.doc_code)}`} className="text-burgundy hover:underline">published reader</Link></> : null}
+             </p>
++            {credit && <TextCreditLine credit={credit} />}
+             <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
+               <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-dharma" aria-hidden="true" />
+               <span>
+-                Working text, not reviewed: the Sanskrit as the scanner read it, and machine translations into
++                Working text, not reviewed: {credit ? 'the Sanskrit as the e-text gives it' : 'the Sanskrit as the scanner read it'}, and machine translations into
+                 English and Hindi. Passages not yet translated show the Sanskrit alone. The margin gives the scan
+                 page and passage; hover over anything marked for a note.
+               </span>
+--- a/src/pages/corpus/CorpusProse.tsx
++++ b/src/pages/corpus/CorpusProse.tsx
+@@ -6,6 +6,7 @@
+  * the notes at each chapter's end, a verse the judge flagged and a person has not yet read underlined. Read from the
+  * mirror (corpus_reader_scholar_prose, docs/cloud/C22), PROSE_BATCH rows a call: the first chapters at once, the
+  * rest as the reader nears the end (or on "Read on"). Until C22 is pasted the page says so and links the reader.
++ * WITNESS_RELEASE_2026_12_11: an e-text witness shows its credit and a "GRETIL e-text" badge (C32), as the reader does.
+  */
+ import { useEffect, useMemo, useRef } from 'react';
+ import { Helmet } from 'react-helmet-async';
+@@ -17,8 +18,10 @@
+ import { Skeleton } from '@/components/ui/skeleton';
+ import CorpusGate, { CorpusRefused } from '@/components/corpus/CorpusGate';
+ import CorpusNav from '@/components/corpus/CorpusNav';
++import TextCreditLine from '@/components/corpus/TextCredit';   // WITNESS_RELEASE_2026_12_11
+ import { displayTitle } from '@/lib/corpusDisplay';
+-import { functionMissing, loadMirrorDoc, loadMirrorScholarCount, type MirrorResult } from '@/lib/corpusMirror';
++import { functionMissing, loadMirrorCredits, loadMirrorDoc, loadMirrorScholarCount, type MirrorResult } from '@/lib/corpusMirror';
++import { creditsByDoc, isWitnessCode } from '@/lib/textCredit';   // WITNESS_RELEASE_2026_12_11
+ import {
+   PROSE_BATCH, loadScholarProse, proseChapters, verseHref, type ProseRow, type ProseSegment, type ProseToken,
+ } from '@/lib/scholarSite';
+@@ -94,6 +97,14 @@
+     enabled: !!doc, staleTime: 10 * 60 * 1000,
+   });
+   const count = countQ.data?.ok ? countQ.data.rows[0] ?? null : null;
++  const creditQ = useQuery({   // WITNESS_RELEASE_2026_12_11: an e-text witness's credit (C32), once a text
++    queryKey: ['mirror', 'credit', docCode], queryFn: () => loadMirrorCredits(docCode),
++    enabled: !!doc && isWitnessCode(doc.doc_code), staleTime: 10 * 60 * 1000,
++  });
++  const credit = useMemo(
++    () => (creditQ.data?.ok ? creditsByDoc(creditQ.data.rows).get(docCode) ?? null : null),
++    [creditQ.data, docCode],
++  );
+   const verses = Number(count?.verses ?? 0) || 0;
+   const flagged = Number(count?.flagged ?? 0) || 0;
+ 
+@@ -155,6 +166,7 @@
+               {' '}&middot; <Link to={`/corpus/${encodeURIComponent(doc.doc_code)}`} className={LINK}>verse by verse, beside the Sanskrit</Link>
+               {' '}&middot; <Link to="/corpus/scholarly" className={LINK}>every text in scholarly English</Link>
+             </p>
++            {credit && <TextCreditLine credit={credit} />}
+             <p className="mt-2 flex items-start gap-2 text-xs text-muted-foreground">
+               <Info className="mt-0.5 h-4 w-4 shrink-0 text-burgundy" aria-hidden="true" />
+               <span>
+--- a/src/components/corpus/LibraryShelves.tsx
++++ b/src/components/corpus/LibraryShelves.tsx
+@@ -6,6 +6,7 @@
+  * pipeline stages with the desk's reasons, and its stories. A filter, a sort, and two narrowings.
+  * The stages and the stories come from the C6 functions; without them (C6 not applied, or a
+  * failure) the cards simply leave those parts out.
++ * WITNESS_RELEASE_2026_12_11: an e-text witness's card carries its "GRETIL e-text" badge once its credit is there (C32).
+  */
+ import { useMemo, useState } from 'react';
+ import { Link } from 'react-router-dom';
+@@ -15,7 +16,9 @@
+ import { Card, CardContent } from '@/components/ui/card';
+ import { Input } from '@/components/ui/input';
+ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+-import { share, type MirrorDoc } from '@/lib/corpusMirror';
++import { loadMirrorCredits, share, type MirrorDoc } from '@/lib/corpusMirror';
++import { EtextBadge } from '@/components/corpus/TextCredit';   // WITNESS_RELEASE_2026_12_11
++import { creditsByDoc, isWitnessCode, type TextCredit } from '@/lib/textCredit';
+ import {
+   bookTitle, isStory, loadProgress, loadStories, seriesLabel, shelve, STAGE_LABELS, stageSummary, stagesByDoc,
+   type StageRow,
+@@ -80,7 +83,7 @@
+   );
+ }
+ 
+-function BookCard({ d, stages, stories }: { d: MirrorDoc; stages?: StageRow[]; stories?: number }) {
++function BookCard({ d, stages, stories, credit }: { d: MirrorDoc; stages?: StageRow[]; stories?: number; credit?: TextCredit | null }) {
+   const t = bookTitle(d);
+   const series = seriesLabel(d.doc_code);
+   const href = `/corpus/${encodeURIComponent(d.doc_code)}`;
+@@ -101,6 +104,7 @@
+           </div>
+           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+             {d.category && <Badge variant="secondary">{d.category}</Badge>}
++            {credit && <EtextBadge credit={credit} />}
+             <span>{nf.format(d.passages)} passages</span>
+             {typeof stories === 'number' && stories > 0 && <span>&middot; {stories} {stories === 1 ? 'story' : 'stories'}</span>}
+           </div>
+@@ -143,6 +147,15 @@
+     return m;
+   }, [storyQ.data]);
+   const storiesKnown = !!storyQ.data?.ok;
++  // WITNESS_RELEASE_2026_12_11: the credits (C32), one call, only when the shelves hold an e-text witness
++  const anyWitness = useMemo(() => docs.some((d) => isWitnessCode(d.doc_code)), [docs]);
++  const creditQ = useQuery({
++    queryKey: ['mirror', 'credits'], queryFn: () => loadMirrorCredits(null), enabled: anyWitness, staleTime: 10 * 60 * 1000,
++  });
++  const credits = useMemo(
++    () => (creditQ.data?.ok ? creditsByDoc(creditQ.data.rows) : new Map<string, TextCredit>()),
++    [creditQ.data],
++  );
+ 
+   const shown = useMemo(() => {
+     const f = fold(filter.trim());
+@@ -163,7 +176,7 @@
+   }, [shown, sort]);
+ 
+   const card = (d: MirrorDoc) => (
+-    <BookCard key={d.doc_code} d={d} stages={stages.get(d.doc_code)} stories={storiesKnown ? storyCount.get(d.doc_code) ?? 0 : undefined} />
++    <BookCard key={d.doc_code} d={d} stages={stages.get(d.doc_code)} stories={storiesKnown ? storyCount.get(d.doc_code) ?? 0 : undefined} credit={credits.get(d.doc_code) ?? null} />
+   );
+ 
+   return (
+--- /dev/null
++++ b/src/lib/textCredit.ts
+@@ -0,0 +1,77 @@
++/**
++ * A text's credit - WITNESS_RELEASE_2026_12_11 (the desk's docs/cloud/C32_WITNESS_CREDIT.sql).
++ *
++ * An e-text witness (a GRETIL text, coded <scan>__w_<site>) is shown on the site with its credit: the Sanskrit's
++ * source and its address, the data entry's credit, the licence and the licence's address (GRETIL: CC BY-NC-SA 4.0).
++ * The desk sends it as the text's `credit` (corpus.docs.credit); the pages read it only through src/lib
++ * (corpusMirror.loadMirrorCredits), so the offline app can give the same rows from its own store and share the
++ * components. Pure functions: nothing here fetches.
++ */
++export interface TextCredit {
++  kind: string;
++  label: string;
++  of?: string;
++  site?: string;
++  source: string;
++  url?: string;
++  credit?: string;
++  licence: string;
++  licence_url?: string;
++  note?: string;
++}
++
++/** A row of corpus_reader_credits (or of the offline store): the credit as stored, checked by parseCredit. */
++export interface CreditRow {
++  doc_code: string;
++  credit: unknown;
++}
++
++const FIELDS = ['kind', 'label', 'of', 'site', 'source', 'url', 'credit', 'licence', 'licence_url', 'note'] as const;
++const MAX_CHARS = 600;
++
++/** A witness's code: <scan>__w_<site>. */
++export function isWitnessCode(code: string | null | undefined): boolean {
++  return /__w_[a-z0-9]+$/i.test(code ?? '');
++}
++
++/** An https address safe for an href, else null (the text is then shown without a link). */
++export function safeHttps(u: string | null | undefined): string | null {
++  return u && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : null;
++}
++
++/** The stored credit, checked: an object with a source and a licence (strings, trimmed, bounded); else null. */
++export function parseCredit(raw: unknown): TextCredit | null {
++  let o: unknown = raw;
++  if (typeof raw === 'string') {
++    try {
++      o = JSON.parse(raw);
++    } catch {
++      return null;
++    }
++  }
++  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
++  const out: Record<string, string> = {};
++  for (const k of FIELDS) {
++    const v = (o as Record<string, unknown>)[k];
++    if (typeof v === 'string' && v.trim()) out[k] = v.trim().slice(0, MAX_CHARS);
++  }
++  if (!out.source || !out.licence) return null;
++  out.kind = out.kind || 'etext-witness';
++  out.label = out.label || (/gretil/i.test(`${out.source} ${out.url ?? ''}`) ? 'GRETIL e-text' : 'E-text');
++  return out as unknown as TextCredit;
++}
++
++/** doc_code -> its credit, from the rows of corpus_reader_credits; a row without a usable credit is left out. */
++export function creditsByDoc(rows: CreditRow[] | null | undefined): Map<string, TextCredit> {
++  const m = new Map<string, TextCredit>();
++  for (const r of rows ?? []) {
++    const c = r && typeof r.doc_code === 'string' ? parseCredit(r.credit) : null;
++    if (c) m.set(r.doc_code, c);
++  }
++  return m;
++}
++
++/** A share-alike licence (CC BY-SA, BY-NC-SA): the English made from the text goes out on the same terms. */
++export function isShareAlike(licence: string | null | undefined): boolean {
++  return /\bBY(?:-NC)?-SA\b/i.test(licence ?? '');
++}
+--- /dev/null
++++ b/src/components/corpus/TextCredit.tsx
+@@ -0,0 +1,51 @@
++/**
++ * A text's credit and its badge - WITNESS_RELEASE_2026_12_11. Wherever an e-text witness (a GRETIL text) is read, a
++ * "GRETIL e-text" badge and one line: the Sanskrit's source with its address, the data entry's credit, the licence
++ * with its address, what was changed, and the terms of the English made from it. The credit comes from src/lib
++ * (textCredit.ts, corpusMirror.loadMirrorCredits); this component only shows it.
++ */
++import type { ReactNode } from 'react';
++import { FileText } from 'lucide-react';
++import { isShareAlike, safeHttps, type TextCredit } from '@/lib/textCredit';
++
++const LINK = 'text-burgundy hover:underline';
++
++function Linked({ href, licence = false, children }: { href?: string; licence?: boolean; children: ReactNode }) {
++  const u = safeHttps(href);
++  if (!u) return <>{children}</>;
++  return (
++    <a href={u} className={LINK} target="_blank" rel={licence ? 'license noopener noreferrer' : 'noopener noreferrer'}>
++      {children}
++    </a>
++  );
++}
++
++export function EtextBadge({ credit }: { credit: TextCredit }) {
++  return (
++    <span
++      className="inline-flex items-center gap-1 rounded border border-burgundy/40 px-1.5 py-0.5 text-[11px] font-medium leading-none text-burgundy"
++      title={`${credit.source}; ${credit.licence}`}
++      data-badge="etext"
++    >
++      <FileText className="h-3 w-3" aria-hidden="true" />
++      {credit.label}
++    </span>
++  );
++}
++
++export default function TextCreditLine({ credit }: { credit: TextCredit }) {
++  return (
++    <p className="mt-1.5 flex flex-wrap items-start gap-2 text-xs text-muted-foreground" data-credit="text">
++      <EtextBadge credit={credit} />
++      <span>
++        The Sanskrit: <Linked href={credit.url}>{credit.source}</Linked>
++        {credit.credit ? `; ${credit.credit}` : ''}. Licence:{' '}
++        <Linked href={credit.licence_url} licence>{credit.licence}</Linked>.
++        {credit.note ? ` ${credit.note}.` : ''} Its lines are grouped into passages here
++        {isShareAlike(credit.licence)
++          ? `; the English made from it is shared on the same terms (${credit.licence}).`
++          : '.'}
++      </span>
++    </p>
++  );
++}
+--- /dev/null
++++ b/src/__tests__/text-credit.test.tsx
+@@ -0,0 +1,143 @@
++/**
++ * WITNESS_RELEASE_2026_12_11 - an e-text witness shows its credit and a "GRETIL e-text" badge (C32). The credit is
++ * read through src/lib only (loadMirrorCredits, textCredit.ts); a text that is not a witness is not asked; before
++ * C32 the call fails and the reader is as before.
++ */
++import { describe, it, expect, vi, beforeEach } from 'vitest';
++import { render, screen, waitFor } from '@testing-library/react';
++import { MemoryRouter, Route, Routes } from 'react-router-dom';
++import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
++import { HelmetProvider } from 'react-helmet-async';
++
++type RpcAnswer = { data: unknown; error: { code?: string; message: string } | null };
++type Call = { fn?: string; args?: Record<string, unknown> };
++const sb = vi.hoisted(() => ({ byFn: {} as Record<string, RpcAnswer>, calls: [] as Call[] }));
++vi.mock('@/integrations/supabase/client', () => ({
++  supabase: {
++    rpc: (fn: string, args: Record<string, unknown>) => { sb.calls.push({ fn, args }); return Promise.resolve(sb.byFn[fn] ?? { data: [], error: null }); },
++    functions: { invoke: () => Promise.resolve({ data: { results: [] }, error: null }) },
++  },
++}));
++vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' }, isLoading: false }) }));
++
++import { loadMirrorCredits } from '@/lib/corpusMirror';
++import { creditsByDoc, isShareAlike, isWitnessCode, parseCredit, safeHttps } from '@/lib/textCredit';
++import TextCreditLine from '@/components/corpus/TextCredit';
++import CorpusDoc from '@/pages/corpus/CorpusDoc';
++
++const CREDIT = {
++  kind: 'etext-witness', label: 'GRETIL e-text', of: 'Astadhyayi', site: 'gretil',
++  source: 'GRETIL (Göttingen Register of Electronic Texts in Indian Languages, SUB Göttingen), file sa_pANini-aSTAdhyAyI.htm',
++  url: 'https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_pANini-aSTAdhyAyI.htm',
++  licence: 'CC BY-NC-SA 4.0', licence_url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
++};
++const DOC = {
++  doc_code: 'Astadhyayi__w_gretil', title: 'Astadhyayi (GRETIL)', category: null, passages: 2, english: 2, hindi: 0,
++  vectors: 0, stories: 0, published: false, synced_at: null,
++};
++const row = (ord: number) => ({
++  ord, page_no: 1, idx: ord, verse_ref: `1.1.${ord}`, chapter: '1', text_type: 'mula', sanskrit: 'वृद्धिरादैच्',
++  iast: null, translation: `Sutra ${ord}. //`, hindi: null, quality_score: null, translation_qa: null, engine: 'claude',
++  translated_at: '2026-12-01',
++});
++
++function mount(path: string) {
++  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
++  return render(
++    <HelmetProvider>
++      <QueryClientProvider client={qc}>
++        <MemoryRouter initialEntries={[path]}>
++          <Routes>
++            <Route path="/corpus/:docCode" element={<CorpusDoc />} />
++          </Routes>
++        </MemoryRouter>
++      </QueryClientProvider>
++    </HelmetProvider>,
++  );
++}
++
++describe('the credit, as data', () => {
++  it('a witness is known by its code', () => {
++    expect(isWitnessCode('Astadhyayi__w_gretil')).toBe(true);
++    expect(isWitnessCode('jyotish_surya_siddhanta__w_etext')).toBe(true);
++    expect(isWitnessCode('Astadhyayi')).toBe(false);
++    expect(isWitnessCode(null)).toBe(false);
++  });
++
++  it('only a credit with a source and a licence is kept; an address is a link only when it is https', () => {
++    expect(parseCredit(CREDIT)?.label).toBe('GRETIL e-text');
++    expect(parseCredit(JSON.stringify(CREDIT))?.licence).toBe('CC BY-NC-SA 4.0');
++    expect(parseCredit({ source: 'x' })).toBeNull();
++    expect(parseCredit('not json')).toBeNull();
++    expect(parseCredit([CREDIT])).toBeNull();
++    expect(parseCredit({ source: 'Some site', licence: 'CC BY 4.0' })?.label).toBe('E-text');
++    expect(safeHttps('javascript:alert(1)')).toBeNull();
++    expect(safeHttps('http://gretil.sub.uni-goettingen.de/')).toBeNull();
++    expect(safeHttps(CREDIT.url)).toBe(CREDIT.url);
++    expect(isShareAlike('CC BY-NC-SA 4.0')).toBe(true);
++    expect(isShareAlike('CC BY 4.0')).toBe(false);
++  });
++
++  it('rows become a map; a row without a credit is left out', () => {
++    const m = creditsByDoc([{ doc_code: 'Astadhyayi__w_gretil', credit: CREDIT }, { doc_code: 'x', credit: null }]);
++    expect([...m.keys()]).toEqual(['Astadhyayi__w_gretil']);
++  });
++
++  it('one call asks for one text, or for every text', async () => {
++    sb.calls = [];
++    await loadMirrorCredits('Astadhyayi__w_gretil');
++    await loadMirrorCredits(null);
++    expect(sb.calls).toEqual([
++      { fn: 'corpus_reader_credits', args: { p_doc: 'Astadhyayi__w_gretil' } },
++      { fn: 'corpus_reader_credits', args: {} },
++    ]);
++  });
++});
++
++describe('the credit line', () => {
++  it('links the source and the licence, and says the English goes on the same terms', () => {
++    render(<TextCreditLine credit={parseCredit(CREDIT)!} />);
++    expect(screen.getByText('GRETIL e-text')).toBeTruthy();
++    expect(screen.getByRole('link', { name: CREDIT.source }).getAttribute('href')).toBe(CREDIT.url);
++    const lic = screen.getByRole('link', { name: 'CC BY-NC-SA 4.0' });
++    expect(lic.getAttribute('href')).toBe(CREDIT.licence_url);
++    expect(lic.getAttribute('rel')).toContain('license');
++    expect(screen.getByText(/shared on the same terms \(CC BY-NC-SA 4.0\)/)).toBeTruthy();
++  });
++});
++
++describe('/corpus/:docCode', () => {
++  beforeEach(() => {
++    sb.calls = [];
++    sb.byFn = {
++      corpus_reader_docs: { data: [DOC], error: null },
++      corpus_reader_page: { data: [row(1), row(2)], error: null },
++    };
++    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
++    Element.prototype.scrollIntoView = vi.fn();
++  });
++
++  it('a witness shows its credit once C32 is there', async () => {
++    sb.byFn.corpus_reader_credits = { data: [{ doc_code: 'Astadhyayi__w_gretil', credit: CREDIT }], error: null };
++    mount('/corpus/Astadhyayi__w_gretil');
++    expect(await screen.findByText('GRETIL e-text')).toBeTruthy();
++    expect(sb.calls.filter((c) => c.fn === 'corpus_reader_credits')).toEqual([
++      { fn: 'corpus_reader_credits', args: { p_doc: 'Astadhyayi__w_gretil' } },
++    ]);
++  });
++
++  it('before C32 the reader is as before', async () => {
++    sb.byFn.corpus_reader_credits = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.corpus_reader_credits' } };
++    mount('/corpus/Astadhyayi__w_gretil');
++    expect(await screen.findByText('Sutra 2.')).toBeTruthy();
++    await waitFor(() => expect(sb.calls.some((c) => c.fn === 'corpus_reader_credits')).toBe(true));
++    expect(screen.queryByText('GRETIL e-text')).toBeNull();
++  });
++
++  it('a text that is not a witness is not asked', async () => {
++    sb.byFn.corpus_reader_docs = { data: [{ ...DOC, doc_code: 'Astadhyayi' }], error: null };
++    mount('/corpus/Astadhyayi');
++    expect(await screen.findByText('Sutra 1.')).toBeTruthy();
++    expect(sb.calls.some((c) => c.fn === 'corpus_reader_credits')).toBe(false);
++  });
++});

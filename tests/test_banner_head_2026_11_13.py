@@ -128,6 +128,9 @@ class ThePatch(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             for rel in FILES:
                 want = (REPO / rel).read_bytes()
+                later = sorted((REPO / rel).parent.glob(Path(rel).name + ".bak_gretilfirst_*"))   # GRETIL_FIRST_P0_2026_12_11 came after
+                if later and b"GRETIL_FIRST_P0_2026_12_11" in want:
+                    want = later[0].read_bytes()
                 later = sorted((REPO / rel).parent.glob(Path(rel).name + ".bak_sourcepick_*"))   # SOURCE_PICK_2026_11_13 came after
                 if later and b"SOURCE_PICK_2026_11_13" in want:
                     want = later[0].read_bytes()

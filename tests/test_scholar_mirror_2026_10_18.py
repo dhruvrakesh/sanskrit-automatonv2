@@ -142,12 +142,25 @@ class TheScholarlyRows(T.Base):
         reg.write_text(json.dumps({"doc": "markandeya_purana__w_gretil", "status": "witness"}) + "\n", encoding="utf-8")
         old = os.environ.get("SA_SOURCE_VERDICTS")
         os.environ["SA_SOURCE_VERDICTS"] = str(reg)
+        # WITNESS_RELEASE_2026_12_11: the witness's credit from a temp editions file, never the repository's configs
+        eds = Path(self.tmp.name) / "editions.json"
+        eds.write_text(json.dumps({"editions": [{"slug": "mp", "enabled": False, "doc": "markandeya_purana__w_gretil",
+                                                 "source": {"name": "Markandeyapurana, GRETIL", "licence": "CC BY-NC-SA 4.0",
+                                                            "credit": "data entry by members of the Sansknet Project"}}]}),
+                       encoding="utf-8")
+        wit = Path(self.tmp.name) / "witnesses.jsonl"
+        wit.write_text("", encoding="utf-8")
+        olds = {k: os.environ.get(k) for k in ("SA_EDITIONS", "SA_WITNESSES")}
+        os.environ["SA_EDITIONS"], os.environ["SA_WITNESSES"] = str(eds), str(wit)
         try:
             self.sync()
             self.assertNotIn("markandeya_purana__w_gretil", self.server.t["passages"])
             self.assertNotIn("markandeya_purana__w_gretil", self.server.t["translations"])
             with open(reg, "a", encoding="utf-8") as f:
                 f.write(json.dumps({"doc": "markandeya_purana__w_gretil", "status": "released"}) + "\n")
+            # WITNESS_RELEASE_2026_12_11: a released witness goes once the site can show its credit (C32's manifest)
+            m0 = self.server.manifest
+            self.server.manifest = lambda tables: dict(m0(tables), _features={"doc_credit": True})
             s = self.sync()
             self.assertEqual(s["verified"]["groups_different"], 0)
             w = self.server.t["translations"]["markandeya_purana__w_gretil"]
@@ -158,6 +171,11 @@ class TheScholarlyRows(T.Base):
                 os.environ.pop("SA_SOURCE_VERDICTS", None)
             else:
                 os.environ["SA_SOURCE_VERDICTS"] = old
+            for k, v in olds.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
     def test_without_the_table_nothing_changes(self):
         con = self.ro()

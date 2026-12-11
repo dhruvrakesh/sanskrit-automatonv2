@@ -16,6 +16,15 @@ Phase Q (2026-07-20):
   translation, the old one is archived to translation_history first.
 - --min-quality default raised 0.0 → 0.35: OCR sludge is no longer attempted
   by default (pass --min-quality 0 to restore the old behaviour).
+
+GRETIL_FIRST_P0_2026_12_11 (the owner, 11 Dec: one translation per text; the Gandharva Veda's scan
+and its e-text witness were both translated, $18.20 and $19.61): a whole-text run on a scan whose
+e-text witness (<doc>__w_<site>) already has the translation, or on a witness whose scan has it,
+is refused (exit 4, as the register's hold) with the counts and the commands, unless --both (or
+SA_ALLOW_BOTH=1). One verse (--only-page) is never refused. The owner's confirmed decision
+(data/witness_confirmed.jsonl, the latest line a scan; SA_WITNESS_CONFIRMED names another file)
+lets through the witness it adopts and a scan it keeps as the base ("scan"); the measured decision
+(data/witness_decisions.json; SA_WITNESS_DECISIONS) is only named in the refusal.
 """
 from __future__ import annotations
 import argparse, sqlite3, time, sys, json, os
@@ -188,6 +197,107 @@ def _hold_message(doc):
                st.get("reason") or "", "source" if w else "scan"))
 
 
+def _witness_confirmed(path=None):
+    """GRETIL_FIRST_P0_2026_12_11: the owner's confirmed decisions (data/witness_confirmed.jsonl, witness_first.py
+    --confirm): {scan: {"key": "adopt" or "scan", "witness"}}, the latest line a scan; a null key unconfirms. A file
+    missing or unreadable: none. SA_WITNESS_CONFIRMED names another file (the tests)."""
+    p = Path(path or os.environ.get("SA_WITNESS_CONFIRMED")
+             or (Path(__file__).resolve().parent.parent / "data" / "witness_confirmed.jsonl"))
+    out = {}
+    try:
+        for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("doc"):
+                out[str(r["doc"])] = {"key": r.get("key") if r.get("key") in ("adopt", "scan") else "",
+                                      "witness": str(r.get("witness") or "")}
+    except OSError:
+        pass
+    return {k: v for k, v in out.items() if v["key"]}
+
+
+def _witness_measured(path=None):
+    """GRETIL_FIRST_P0_2026_12_11: witness_first.py's measured keys (data/witness_decisions.json, "texts"): {scan or
+    witness: adopt, scan, unsure or none}; a scan with several witnesses is "scan" only when every one says so. Named,
+    never acted on; a file missing or unreadable: none. SA_WITNESS_DECISIONS names another file (the tests)."""
+    p = Path(path or os.environ.get("SA_WITNESS_DECISIONS")
+             or (Path(__file__).resolve().parent.parent / "data" / "witness_decisions.json"))
+    rank = {"adopt": 0, "unsure": 1, "none": 2, "scan": 3}
+    out = {}
+    try:
+        rows = json.loads(p.read_text(encoding="utf-8")).get("texts") or []
+    except (OSError, ValueError, AttributeError):
+        return out
+    for r in rows if isinstance(rows, list) else []:
+        if isinstance(r, dict) and r.get("key") in rank:
+            for k in (r.get("doc"), r.get("witness")):
+                if k and rank[r["key"]] < rank.get(out.get(str(k)), 9):
+                    out[str(k)] = r["key"]
+    return out
+
+
+def _one_translation(con, doc, lang="en", confirmed=None, measured=None):
+    """GRETIL_FIRST_P0_2026_12_11: one translation per text. A scan (X) and its e-text witnesses (X__w_<site>) are
+    one text. The refusal when the other copy already has the translation asked for, else None: for English, its
+    English; for another language, its rows in that language, or its English when this copy has none (the other
+    copy is the one translated). The owner's confirmed decision lets through the witness adopted ("adopt": the copy
+    to translate now) and a scan kept as the base ("scan"). confirmed {scan: {key, witness}} and measured {doc: key}
+    are read from their files when not given."""
+    if "__w_" in doc:
+        others = [doc.split("__w_")[0]]
+    else:
+        others = [c for (c,) in con.execute("SELECT code FROM docs WHERE substr(code, 1, ?) = ?",
+                                            (len(doc) + 4, doc + "__w_"))]
+    if not others:
+        return None
+    cols = {r[1] for r in con.execute("PRAGMA table_info(passages)")}
+    scope = "AND COALESCE(p.text_type,'mula') NOT IN ('noise','frontmatter')" if "text_type" in cols else ""
+    l10n = bool(con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='translations_l10n'").fetchone())
+
+    def counts(code):
+        r = con.execute("SELECT COUNT(*), SUM(CASE WHEN TRIM(COALESCE(p.translation,'')) <> '' THEN 1 ELSE 0 END) "
+                        "FROM passages p JOIN docs d ON d.id = p.doc_id WHERE d.code = ? %s" % scope, (code,)).fetchone()
+        ln = 0
+        if lang != "en" and l10n:
+            ln = con.execute("SELECT COUNT(DISTINCT l.passage_id) FROM translations_l10n l JOIN passages p ON "
+                             "p.id = l.passage_id JOIN docs d ON d.id = p.doc_id WHERE d.code = ? AND l.lang = ? AND "
+                             "TRIM(COALESCE(l.translation,'')) <> '' %s" % scope, (code, lang)).fetchone()[0]
+        return int(r[0] or 0), int(r[1] or 0), int(ln or 0)
+    mine = counts(doc)
+    for o in others:
+        n, en, ln = counts(o)
+        if not n:
+            continue
+        if (en if lang == "en" else (ln or (en and not mine[1]))):
+            scan = o if "__w_" in doc else doc
+            c = (_witness_confirmed() if confirmed is None else confirmed).get(scan) or {}
+            if "__w_" in doc and c.get("key") == "adopt" and c.get("witness") in ("", doc):
+                return None   # the owner adopted this witness: the copy to translate now
+            if "__w_" not in doc and c.get("key") == "scan":
+                return None   # the owner keeps the scan as the base
+            m = (_witness_measured() if measured is None else measured)
+            m = m.get(doc) or m.get(scan) or ""
+            want = "adopt" if "__w_" in doc else "scan"   # what lets this copy through
+            cmd = "python scripts\\witness_first.py --confirm %s%s" % (scan, "" if m == want else " --as %s" % want)
+            said = ("confirmed: %s%s" % (c["key"], (" (%s)" % c["witness"]) if c.get("witness") not in ("", doc) else "")
+                    if c.get("key") else ("measured: %s, not yet confirmed: %s" % (m, cmd)) if m else
+                    "no decision yet: compare first (below), then confirm on /witness-first")
+            what = ("the e-text witness of the scan %s" % o) if "__w_" in doc else ("the scan of the e-text witness %s" % o)
+            lng = "English" if lang == "en" else lang
+            return ("REFUSING (GRETIL_FIRST_P0_2026_12_11): one translation per text (the owner, 11 Dec). %s is %s; %s "
+                    "has English on %d of its %d passages%s; %s has English on %d of %d%s. The decision: %s. Nothing "
+                    "was sent.\n"
+                    "  The e-text first: python scripts\\witness_first.py --doc %s   (compares the two; free)\n"
+                    "  %s has the %s already; to translate %s as well: python scripts\\translate_passages.py --doc %s%s "
+                    "--both   (dashboard: set SA_ALLOW_BOTH=1)"
+                    % (doc, what, o, en, n, (", %s on %d" % (lang, ln)) if lang != "en" else "", doc, mine[1], mine[0],
+                       (", %s on %d" % (lang, mine[2])) if lang != "en" else "", said, scan, o, lng, doc, doc,
+                       (" --lang %s" % lang) if lang != "en" else ""))
+    return None
+
+
 def _debris_guard(con, doc, debris_max, inbox=None):
     """A refusal message when the doc's stored text is repairable Tesseract debris, else None."""
     _st = _source_state(doc)   # REPAIR_HEAL_2026_10_11: "translate as is" was decided for this text
@@ -288,6 +398,9 @@ def main():
     ap.add_argument("--allow-held", action="store_true",
                     help="HOLD_2026_10_14: translate a whole text the register (data/source_verdicts.jsonl) has "
                          "withdrawn or set aside (env SA_ALLOW_HELD=1 does the same)")
+    ap.add_argument("--both", action="store_true",
+                    help="GRETIL_FIRST_P0_2026_12_11: translate this text though its other copy (its scan, or its "
+                         "e-text witness) has the translation already (env SA_ALLOW_BOTH=1 does the same)")
     ap.add_argument("--debris-max", type=float, default=float(os.environ.get("SA_DEBRIS_MAX") or 30.0),
                     help="TRANSLATE_DEBRIS_GUARD_2026_10_04: refuse above this %% of debris passages")
     ap.add_argument("--reference", choices=["auto", "none"], default="auto",
@@ -322,6 +435,12 @@ def main():
         _held = _hold_message(args.doc)
         if _held:
             print(_held)
+            sys.exit(4)
+    if (args.only_page is None and not args.both
+            and os.environ.get("SA_ALLOW_BOTH", "") not in ("1", "true", "yes")):   # GRETIL_FIRST_P0_2026_12_11
+        _twice = _one_translation(con, args.doc, (args.lang or "en").strip())
+        if _twice:
+            print(_twice)
             sys.exit(4)
     if (args.only_page is None and not args.allow_debris
             and os.environ.get("SA_ALLOW_DEBRIS", "") not in ("1", "true", "yes")):   # TRANSLATE_DEBRIS_GUARD_2026_10_04

@@ -49,6 +49,10 @@ not). --use-repaired refuses unless the repaired text covers every page, the das
 database writer and no vision repair of this text (or this runs as the dashboard's own job, under its
 translate lock), and a consistent backup was made first (db_backup.py). The page PDFs are never
 deleted. data/source_verdicts.jsonl is the register; its latest record per text is the text's state.
+
+GRETIL_FIRST_P0_2026_12_11: --release of an e-text witness (a text named <doc>__w_<site>) asks for its English only:
+Hindi is not required before a witness is released (the owner, 11 Dec). A scan still asks for its English and its
+Hindi. The release prints the rule it applied.
 """
 from __future__ import annotations
 import argparse, datetime, json, math, os, re, sqlite3, statistics, subprocess, sys, urllib.request
@@ -859,12 +863,18 @@ def main(argv=None) -> int:
             if not r0.get("error"):
                 enb, hib = int(cur.get("en_before") or 0), int(cur.get("hi_before") or 0)
                 t_en = enb or int(0.9 * r0["passages"]); t_hi = hib or int(0.9 * t_en)
-                if r0["english"] < 0.95 * t_en or r0["hindi"] < 0.95 * t_hi:
+                # GRETIL_FIRST_P0_2026_12_11: an e-text witness is released on its English; Hindi is not required (the
+                # owner, 11 Dec); a scan as before
+                wit = "__w_" in a.doc
+                print("GRETIL_FIRST_P0_2026_12_11: the release rule: %s" % (
+                    ("an e-text witness: English on 95%% of %d passages; Hindi is not required (the owner, 11 Dec)"
+                     % t_en) if wit else ("a scan: English on 95%% of %d passages and Hindi on 95%% of %d" % (t_en, t_hi))))
+                if r0["english"] < 0.95 * t_en or (not wit and r0["hindi"] < 0.95 * t_hi):
                     print("REFUSE: not yet: English %d of %d passages (it had %d), Hindi %d (it had %d). Publishing now puts "
                           "it on the site without its translation. Translate it first, or add --force to publish it as "
                           "it is." % (r0["english"], r0["passages"], enb, r0["hindi"], hib))
                     print("VERDICT: still in repair: the translation is not back (English %d, Hindi %d)" % (r0["english"], r0["hindi"]))
-                    print("NEXT: translate it: Finish EN and Add Hindi in the Library")
+                    print("NEXT: translate it: Finish EN%s in the Library" % ("" if wit else " and Add Hindi"))
                     return 1
         return say_state(a, write_state(a, "released"))
     if a.find_source:

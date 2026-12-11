@@ -200,6 +200,9 @@ class ThePatcher(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
             for f in self.FILES:
                 want = (REPO / f).read_bytes()
+                later = sorted((REPO / f).parent.glob(Path(f).name + ".bak_gretilfirst_*"))   # GRETIL_FIRST_P0_2026_12_11 came after
+                if later and b"GRETIL_FIRST_P0_2026_12_11" in want:
+                    want = later[0].read_bytes()
                 later = sorted((REPO / f).parent.glob(Path(f).name + ".bak_bannerhead_*"))   # BANNER_HEAD_2026_11_13 came after
                 if later and b"BANNER_HEAD_2026_11_13" in want:
                     want = later[0].read_bytes()

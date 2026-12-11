@@ -171,7 +171,11 @@ class ThePatch(unittest.TestCase):
             self.assertIn("CHECK OK: %d file(s)" % len(FILES), r.stdout, r.stdout + r.stderr)
             self.assertEqual(run().returncode, 0)
             for rel in FILES:
-                self.assertEqual((t / rel).read_bytes(), (REPO / rel).read_bytes(), rel)
+                want = (REPO / rel).read_bytes()
+                later = sorted((REPO / rel).parent.glob(Path(rel).name + ".bak_gretilfirst_*"))   # GRETIL_FIRST_P0_2026_12_11 came after
+                if later and b"GRETIL_FIRST_P0_2026_12_11" in want:
+                    want = later[0].read_bytes()
+                self.assertEqual((t / rel).read_bytes(), want, rel)
             self.assertIn("Nothing to do", run().stdout)
 
 

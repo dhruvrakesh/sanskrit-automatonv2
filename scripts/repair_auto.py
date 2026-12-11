@@ -58,6 +58,17 @@ filled the round's five tries, and the vision work below them waited):
 
   python scripts\\repair_auto.py --allow-translate yajur_veda_shukla_yajur_veda --usd 2.00
   python scripts\\repair_auto.py --allow-translate yajur_veda_shukla_yajur_veda --usd 0      (no more)
+
+GRETIL_FIRST_P0_2026_12_11 (the owner, 11 Dec: the GRETIL e-texts first; of the $10.35 of vision OCR since 1 Nov, $8.05
+went to scans that have one): a scan with an e-text witness (a line of data/witnesses.jsonl names it as the scan, "doc",
+of its witness <doc>__w_<site>) is not read by vision in the rounds: its vision step (tier 1, paid) is left out of the
+queue, and a vision step a round finds for it is not run; its free steps (a paid repair into the database, a decision)
+stay. Each round says so, one line a scan, with the command that compares the two (witness_first.py) and the decision:
+the owner's confirmed one (data/witness_confirmed.jsonl, the latest line a scan) decides, and "scan" (the scan stays
+the base) puts it back; the measured one (data/witness_decisions.json) is only said. --include-witnessed: the rounds
+as before, for a round asked for by hand; repair_text.py --doc X --repair is not changed.
+
+  python scripts\\repair_auto.py --round --include-witnessed
 """
 from __future__ import annotations
 
@@ -210,6 +221,104 @@ def register(path: Path) -> dict:
     return out
 
 
+def witnessed(path: Path) -> dict:
+    """GRETIL_FIRST_P0_2026_12_11: {scan: its e-text witness} from data/witnesses.jsonl (etext_witness.py writes a line
+    for each witness written, ingested or mended: "doc" the scan, "witness" the e-text <doc>__w_<site>)."""
+    out = {}
+    try:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("doc") and "__w_" in str(r.get("witness") or "") \
+                    and "__w_" not in str(r["doc"]):
+                out[str(r["doc"])] = str(r["witness"])
+    except OSError:
+        pass
+    return out
+
+
+def confirmed(path: Path) -> dict:
+    """GRETIL_FIRST_P0_2026_12_11: the owner's confirmed decisions (data/witness_confirmed.jsonl, witness_first.py
+    --confirm): {scan: {"key": "adopt" or "scan", "witness"}}, the latest line a scan; a null key unconfirms. A file
+    missing or unreadable: none."""
+    out = {}
+    try:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("doc"):
+                out[str(r["doc"])] = {"key": r.get("key") if r.get("key") in ("adopt", "scan") else "",
+                                      "witness": str(r.get("witness") or "")}
+    except OSError:
+        pass
+    return {k: v for k, v in out.items() if v["key"]}
+
+
+def measured(path: Path) -> dict:
+    """GRETIL_FIRST_P0_2026_12_11: witness_first.py's measured keys (data/witness_decisions.json, "texts"): {scan or
+    witness: adopt, scan, unsure or none}; a scan with several witnesses is "scan" only when every one says so. Said,
+    never acted on; a file missing or unreadable: none."""
+    rank = {"adopt": 0, "unsure": 1, "none": 2, "scan": 3}
+    out = {}
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8")).get("texts") or []
+    except (OSError, ValueError, AttributeError):
+        return out
+    for r in rows if isinstance(rows, list) else []:
+        if isinstance(r, dict) and r.get("key") in rank:
+            for k in (r.get("doc"), r.get("witness")):
+                if k and rank[r["key"]] < rank.get(out.get(str(k)), 9):
+                    out[str(k)] = r["key"]
+    return out
+
+
+def measured_coverage(path: Path) -> dict:
+    """GRETIL_FIRST_P0_2026_12_11: {scan: "93% of the scan's passages"}: how much of the scan its witness has, as
+    witness_first.py measured it (its rule's coverage_by, passages unless it says otherwise)."""
+    try:
+        res = json.loads(path.read_text(encoding="utf-8"))
+        by = str((res.get("rule") or {}).get("coverage_by") or "passages")
+        rows = res.get("texts") or []
+    except (OSError, ValueError, AttributeError):
+        return {}
+    out = {}
+    for r in rows if isinstance(rows, list) else []:
+        cov = ((r.get("coverage") or {}) if isinstance(r, dict) and isinstance(r.get("coverage"), dict) else {}).get(by)
+        if isinstance(cov, (int, float)) and not isinstance(cov, bool) and r.get("doc"):
+            out[str(r["doc"])] = "%d%% of the scan's %s" % (round(cov if cov > 1 else 100 * cov), by)
+    return out
+
+
+def confirm_cmd(scan: str, meas: str, want: str = "adopt", strict: bool = False) -> str:
+    """GRETIL_FIRST_P0_2026_12_11: the command that confirms: the measured key as it is (with strict, only when it is
+    the one wanted), else --as <want> (witness_first.py refuses a bare --confirm of an unsure or none)."""
+    bare = meas == want or (not strict and meas in ("adopt", "scan"))
+    return "python scripts\\witness_first.py --confirm %s%s" % (scan, "" if bare else " --as %s" % want)
+
+
+def decision_said(doc: str, conf: str, meas: str) -> str:
+    """GRETIL_FIRST_P0_2026_12_11: the decision in words: the owner's confirmed one, else the measured one, not yet
+    confirmed, else none; with the command that confirms."""
+    if conf:
+        return "confirmed: %s" % conf
+    if meas:
+        return "measured: %s, not yet confirmed: %s" % (meas, confirm_cmd(doc, meas))
+    return "no decision yet: compare first, then confirm on /witness-first"
+
+
+def witness_line(x: dict) -> str:
+    """GRETIL_FIRST_P0_2026_12_11: the round's line for a scan whose vision is left to its e-text witness."""
+    return ("  GRETIL_FIRST_P0_2026_12_11: %s is not read by vision in the rounds: its e-text witness %s comes first "
+            "(the owner, 11 Dec; %s%s); compare them: python scripts\\witness_first.py --doc %s   (to repair it all "
+            "the same: python scripts\\repair_auto.py --round --include-witnessed)"
+            % (x["doc"], x["witness"], ("the witness has %s; " % x["coverage"]) if x.get("coverage") else "",
+               decision_said(x["doc"], x.get("confirmed") or "", x.get("measured") or ""), x["doc"]))
+
+
 def tier(nxt: str) -> int:
     n = nxt or ""
     if "--use-repaired" in n and "--replace" not in n:
@@ -221,7 +330,9 @@ def tier(nxt: str) -> int:
     return 3
 
 
-def queue(judged_dir: Path, verdicts: Path) -> list:
+def queue(judged_dir: Path, verdicts: Path, skip=None, skipped=None) -> list:
+    """skip: GRETIL_FIRST_P0_2026_12_11: {scan: its witness} whose vision step (tier 1) is left out; each goes into
+    skipped. Their free steps stay."""
     reg = register(verdicts)
     out = []
     for p in sorted(glob.glob(str(judged_dir / "*.json"))):
@@ -235,6 +346,11 @@ def queue(judged_dir: Path, verdicts: Path) -> list:
         pdfs, vp = int(d.get("pdfs") or 0), int(d.get("vision_pages") or 0)
         t = tier(d.get("next") or "")
         if t == 1 and not pdfs:
+            continue
+        if t == 1 and skip and doc in skip:   # GRETIL_FIRST_P0_2026_12_11: vision is paid: its e-text witness first
+            if skipped is not None:
+                x = skip[doc]
+                skipped.append(dict(x) if isinstance(x, dict) else {"doc": doc, "witness": x})
             continue
         out.append({"doc": doc, "level": d.get("level") or "-", "tier": t, "pages_left": max(0, pdfs - vp),
                     "pdfs": pdfs, "english": int(d.get("english") or 0), "passages": int(d.get("passages") or 0),
@@ -373,7 +489,23 @@ class Paths:
         self.lock = d / "auto_repair.lock"
         self.judged = d / "source_judged"
         self.verdicts = d / "source_verdicts.jsonl"
+        self.witnesses = d / "witnesses.jsonl"   # GRETIL_FIRST_P0_2026_12_11
+        self.confirmed = d / "witness_confirmed.jsonl"
+        self.decisions = d / "witness_decisions.json"
         self.backup = Path(a.backup_dir)
+
+
+def skip_of(a, p: Paths) -> dict:
+    """GRETIL_FIRST_P0_2026_12_11: {scan: {doc, witness, confirmed, measured}} whose vision the rounds leave to the
+    witness: every witnessed scan but those the owner confirmed as the base ("scan"); none with --include-witnessed."""
+    if getattr(a, "include_witnessed", False):
+        return {}
+    wit = witnessed(p.witnesses)
+    if not wit:
+        return {}
+    conf, meas, cov = confirmed(p.confirmed), measured(p.decisions), measured_coverage(p.decisions)
+    return {s: {"doc": s, "witness": w, "confirmed": (conf.get(s) or {}).get("key", ""), "measured": meas.get(s, ""),
+                "coverage": cov.get(s, "")} for s, w in wit.items() if (conf.get(s) or {}).get("key") != "scan"}
 
 
 def take_lock(p: Paths) -> bool:
@@ -404,7 +536,9 @@ def plan(a, p: Paths, cfg: dict) -> dict:
     c = cap(p.db)
     if c:
         st["cap"] = {"budget": c[0], "spent": round(c[1], 4), "left": round(c[0] - c[1], 4), "paused": c[2]}
-    q = queue(p.judged, p.verdicts)
+    wit = []   # GRETIL_FIRST_P0_2026_12_11: the scans whose vision is left to their e-text witness
+    q = queue(p.judged, p.verdicts, skip_of(a, p), wit)
+    st["witnessed"] = wit
     st["queue"] = [{k: x[k] for k in ("doc", "level", "tier", "pages_left", "english", "judged_at")} for x in q[:10]]
     st["queue_n"] = len(q)
     st["backups"] = backups(p.backup)   # AUTO_TRANSLATE_2026_10_25
@@ -459,20 +593,27 @@ def _round(a, p: Paths, cfg: dict, st: dict, day: str) -> int:
         seen = {"day": day, "docs": {}}
     looked = 0
     price = None
-    for item in queue(p.judged, p.verdicts):
+    skip = skip_of(a, p)   # GRETIL_FIRST_P0_2026_12_11
+    for item in queue(p.judged, p.verdicts, skip):
         if tried >= int(cfg["max_tries"]) or looked >= int(cfg["max_looks"]):
             break
         looked += 1
         doc = item["doc"]
         mem = seen["docs"].get(doc) or {}
-        if mem.get("kind") in ("decision", "translate") and mem.get("judged_at") == item["judged_at"]:
+        if (mem.get("kind") in ("decision", "translate") or (mem.get("kind") == "witnessed" and doc in skip)) \
+                and mem.get("judged_at") == item["judged_at"]:   # GRETIL_FIRST_P0_2026_12_11: a witnessed scan too
             kind, detail, nxt = mem["kind"], mem.get("next", ""), mem.get("next", "")
         else:
             keep = []
             rc = run([PY, SCRIPTS / "repair_text.py", "--doc", doc], 10 * 60, keep)
             nxt = said(keep, "NEXT")
             kind, detail = classify(nxt)
+            if kind == "vision" and doc in skip:   # GRETIL_FIRST_P0_2026_12_11: judged free, but its step now is vision
+                kind = "witnessed"
             seen["docs"][doc] = {"kind": kind, "next": nxt[:400], "judged_at": item["judged_at"]}
+        if kind == "witnessed":   # GRETIL_FIRST_P0_2026_12_11: no try spent; not judged again today
+            print(witness_line(skip[doc]))
+            continue
         if kind not in ("decision", "translate"):
             tried += 1
         print("%s: %s -> %s" % (MARK, doc, kind if kind != "other" else "nothing for the round (%s)" % (nxt or "no step")))
@@ -597,6 +738,11 @@ def translate_round(a, p: Paths, cfg: dict, st: dict, c, left_cap: float, log_re
                                    "release to the site is yours: python scripts\\repair_text.py --doc %s --release"
                                    % (doc, doc)})
             continue
+        conf_now = (confirmed(p.confirmed).get(doc.split("__w_")[0]) or {}).get("key", "")
+        mem = ((st.get("seen") or {}).get("once") or {}).get(doc)
+        if mem and mem.get("confirmed", "") == conf_now:   # GRETIL_FIRST_P0_2026_12_11: refused today as a second
+            st["asks"].append({"kind": "decision", "doc": doc, "say": mem["say"]})   # translation: once a day
+            continue
         jobs = dashboard_jobs() if jobs is None else jobs
         if jobs:   # the dashboard runs a job (perhaps this text's translation): not now
             print("%s: translating %s waits: the dashboard runs %d job(s)" % (MARK, doc, len(jobs)))
@@ -620,8 +766,21 @@ def translate_round(a, p: Paths, cfg: dict, st: dict, c, left_cap: float, log_re
         last = next((x for x in reversed(keep) if x.strip()), "")
         rec = {"doc": doc, "step": "translate", "lang": lang, "limit": limit, "rc": rc, "spent": spent,
                "verdict": last[:300], "left": [need, n[1] if lang == "en" else 0]}
+        once = next((x.strip() for x in keep if "REFUSING (GRETIL_FIRST_P0_2026_12_11)" in x), "") if rc == 4 else ""
+        if once:   # GRETIL_FIRST_P0_2026_12_11: one translation per text: the owner confirms; not held, nothing spent
+            rec["verdict"] = once[:300]
         log_rec(rec)
         st["did_translate"] = rec
+        if once:
+            scan, want = doc.split("__w_")[0], ("adopt" if "__w_" in doc else "scan")
+            meas = measured(p.decisions)
+            meas = meas.get(doc) or meas.get(scan) or ""
+            say_ = "translating %s: one translation per text: %s; %s" % (
+                doc, once[:300].rstrip("."), ("confirm with %s" % confirm_cmd(scan, meas, want, strict=True)) if meas else
+                "compare first: python scripts\\witness_first.py --doc %s, then confirm on /witness-first" % scan)
+            st["asks"].append({"kind": "decision", "doc": doc, "say": say_})
+            st.setdefault("seen", {}).setdefault("once", {})[doc] = {"say": say_, "confirmed": conf_now}
+            continue   # printed with the asks; the next text opted in may go
         if rc in (3, 4):   # the debris guard, or the register: written down, and not asked again by itself
             why = ("the debris guard refused it (its scan's repair first): " if rc == 3 else
                    "the register holds it: ") + last[:140]
@@ -641,6 +800,8 @@ def say(st: dict, dry: bool) -> None:
         ", paused" if c.get("paused") else ""))
     for x in st["asks"]:
         print("  ASK (%s): %s" % (x["kind"], x["say"]))
+    for x in st.get("witnessed") or []:   # GRETIL_FIRST_P0_2026_12_11: one line a scan left out
+        print(witness_line(x))
     b = st.get("backups") or {}
     if b.get("n"):   # AUTO_TRANSLATE_2026_10_25
         print("  the drive holds %d pre-repair backup(s), %.1f GB, in %s (repair_text.py's; yours to clear)"
@@ -678,7 +839,7 @@ def show_plan(a, p: Paths, cfg: dict) -> int:
                                             st["spent_today"], cfg["round_usd"], c.get("spent", 0), c.get("budget", 0),
                                             cfg["reserve_usd"]))
     names = {0: "into the database (nothing replaced)", 1: "vision to read", 2: "a decision"}
-    for i, x in enumerate(queue(p.judged, p.verdicts)[:25], 1):
+    for i, x in enumerate(queue(p.judged, p.verdicts, skip_of(a, p))[:25], 1):   # GRETIL_FIRST_P0_2026_12_11
         print("  %2d. %-52s %-9s %-36s pages left %4d, English %5d  (judged %s)" % (
             i, x["doc"][:52], x["level"], names[x["tier"]], x["pages_left"], x["english"], x["judged_at"][:10]))
     for doc, t in sorted(cfg["translate"].items()):   # AUTO_TRANSLATE_2026_10_25: the texts opted in
@@ -686,6 +847,8 @@ def show_plan(a, p: Paths, cfg: dict) -> int:
         print("  translating %-48s $%.2f of $%.2f spent%s" % (doc[:48], spent_on(p.log, doc), float(t.get("usd") or 0),
               (", done %s" % t["done"][:16]) if t.get("done") else
               (", %d passage(s) to English and %d to Hindi left" % n) if n else ""))
+    for x in st.get("witnessed") or []:   # GRETIL_FIRST_P0_2026_12_11
+        print(witness_line(x))
     b = st.get("backups") or {}
     if b.get("n"):
         print("  pre-repair backups: %d, %.1f GB in %s" % (b["n"], b["gb"], b.get("dir", "")))
@@ -712,6 +875,8 @@ def main(argv=None) -> int:
     ap.add_argument("--allow-translate", default="", metavar="DOC",   # AUTO_TRANSLATE_2026_10_25
                     help="let the rounds translate this text (English, then Hindi), up to --usd in all")
     ap.add_argument("--usd", type=float, default=None, help="with --allow-translate: $ in all for that text (0 stops it)")
+    ap.add_argument("--include-witnessed", action="store_true",   # GRETIL_FIRST_P0_2026_12_11
+                    help="let vision read the scans that have an e-text witness too (left to the witness since 11 Dec)")
     a = ap.parse_args(argv)
     try:
         sys.stdout.reconfigure(errors="backslashreplace")

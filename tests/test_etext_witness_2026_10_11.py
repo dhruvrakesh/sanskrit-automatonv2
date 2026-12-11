@@ -379,6 +379,12 @@ class TheMirror(unittest.TestCase):
                               "INSERT INTO docs(code) VALUES('Scan'),('Scan__w_gretil');")
             old = os.environ.get("SA_SOURCE_VERDICTS")
             os.environ["SA_SOURCE_VERDICTS"] = str(v)
+            # WITNESS_RELEASE_2026_12_11: a released witness goes only with its credit whole (here, its editions entry)
+            eds = Path(td) / "editions.json"
+            eds.write_text(json.dumps({"editions": [{"slug": "scan", "enabled": False, "doc": "Scan__w_gretil", "source": {
+                "name": "Scan, GRETIL", "licence": "CC BY-NC-SA 4.0", "credit": "Data entry: A. Person"}}]}))
+            old_eds = os.environ.get("SA_EDITIONS")
+            os.environ["SA_EDITIONS"] = str(eds)
             try:
                 v.write_text(json.dumps({"doc": "Scan__w_gretil", "status": "witness"}) + "\n")
                 self.assertEqual([d[1] for d in cs.live_docs(con)], ["Scan"])
@@ -390,6 +396,10 @@ class TheMirror(unittest.TestCase):
                     os.environ.pop("SA_SOURCE_VERDICTS", None)
                 else:
                     os.environ["SA_SOURCE_VERDICTS"] = old
+                if old_eds is None:
+                    os.environ.pop("SA_EDITIONS", None)
+                else:
+                    os.environ["SA_EDITIONS"] = old_eds
 
     def test_source_desk_sends_a_fetched_text_here(self):
         s = (SCRIPTS / "source_desk.py").read_text(encoding="utf-8")

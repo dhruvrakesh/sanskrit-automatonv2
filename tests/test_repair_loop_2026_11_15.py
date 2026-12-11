@@ -82,7 +82,11 @@ class ThePatch(unittest.TestCase):
             r = run("--check")
             self.assertIn("CHECK OK: 1 file(s)", r.stdout, r.stdout + r.stderr)
             self.assertEqual(run().returncode, 0)
-            self.assertEqual((t / rel).read_bytes(), p.read_bytes())
+            want = p.read_bytes()
+            later = sorted(p.parent.glob(p.name + ".bak_gretilfirst_*"))   # GRETIL_FIRST_P0_2026_12_11 came after
+            if later and b"GRETIL_FIRST_P0_2026_12_11" in want:
+                want = later[0].read_bytes()
+            self.assertEqual((t / rel).read_bytes(), want)
             self.assertIn("Nothing to do", run().stdout)
 
 

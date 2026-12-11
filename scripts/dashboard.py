@@ -1305,7 +1305,8 @@ _REPAIR_STEPS = ("assess", "repair", "use", "set_aside", "restore", "as_is", "ac
                  "reingest_plan", "reingest",               # REINGEST_2026_10_12: only the pages that changed
                  "withdraw", "path_all",                    # PATH_2026_10_12: off the site; the path of every text
                  "redeem_all",                              # REDEEM_2026_10_14: what of the translation is kept
-                 "path_doc")                                # DESK_FRESH_2026_11_11: one text charted again (free)
+                 "path_doc",                                # DESK_FRESH_2026_11_11: one text charted again (free)
+                 "witness_first")                           # WITNESS_FIRST_2026_12_11: each witness against its scan (free)
 _REPAIR_MAX_USD = 5.0      # the most one press spends on vision OCR; above it, run repair_text.py by hand
 _REPAIR_STATES = ("set_aside", "translate_as_is", "complete", "in_repair", "witness",   # ETEXT_WITNESS_2026_10_11: witness
                   "withdrawn")                                                          # PATH_2026_10_12
@@ -1345,7 +1346,8 @@ var _RP_DOING = {assess: 'assessing...', repair: 'repairing the scan...', use: '
                  benchmark: 'benchmarking the readings (free)...', benchmark_all: 'benchmarking every text (a minute or two)...',
                  reingest_plan: 'planning the re-ingest (free)...', reingest: 're-ingesting the changed pages...',   /* REINGEST_2026_10_12 */
                  withdraw: 'withdrawing it from the site...', path_all: 'charting the path of every text (a few minutes)...',   /* PATH_2026_10_12 */
-                 redeem_all: 'counting what of the translation is kept (free, a minute)...'};   /* REDEEM_2026_10_14 */
+                 redeem_all: 'counting what of the translation is kept (free, a minute)...',   /* REDEEM_2026_10_14 */
+                 witness_first: 'reading each witness against its scan (free, a minute or two)...'};   /* WITNESS_FIRST_2026_12_11 */
 var _RP_NL = String.fromCharCode(10), _RP_CR = String.fromCharCode(13), _RP_BS = String.fromCharCode(92);
 function _rpLines(s){
   return String(s || '').split(_RP_NL).map(function(l){ return l.split(_RP_CR).join(''); })
@@ -1551,7 +1553,7 @@ async function _watchRepair(id, doc, step, btn, orig, n){
       _toast(doc + ': ' + text);
       if ((step === 'find' || step === 'fetch' || step === 'witness' || step === 'benchmark') && document.getElementById('srclist-' + doc)) _rpSources(doc);
       if (j.ok && pre && step === 'translate') repairStep(doc, 'assess', null);
-      if (j.ok && !pre && /^(set_aside|restore|use|reingest|withdraw|as_is|accept|hold|release|translate|judge_all|benchmark_all|path_all|redeem_all)$/.test(step))
+      if (j.ok && !pre && /^(set_aside|restore|use|reingest|withdraw|as_is|accept|hold|release|translate|judge_all|benchmark_all|path_all|redeem_all|witness_first)$/.test(step))
         setTimeout(function(){ location.reload(); }, 3000);
       return;
     }
@@ -1821,7 +1823,7 @@ def api_repair():
                         "steps": list(_REPAIR_STEPS), "max_usd": _REPAIR_MAX_USD})
     data = request.get_json(silent=True) or {}
     step = str(data.get("step") or "assess")
-    doc = "corpus" if step in ("judge_all", "benchmark_all", "path_all", "redeem_all") else _validate_doc(data.get("doc"))   # REDEEM_2026_10_14: redeem_all   # PATH_2026_10_12: path_all   # JUDGE_DESK_2026_10_11; BENCHMARK_2026_10_11
+    doc = "corpus" if step in ("judge_all", "benchmark_all", "path_all", "redeem_all", "witness_first") else _validate_doc(data.get("doc"))   # WITNESS_FIRST_2026_12_11   # REDEEM_2026_10_14: redeem_all   # PATH_2026_10_12: path_all   # JUDGE_DESK_2026_10_11; BENCHMARK_2026_10_11
     if not doc:
         return jsonify({"error": "invalid or missing doc"}), 400
     if step not in _REPAIR_STEPS:
@@ -1896,6 +1898,8 @@ def api_repair():
         argv = [script("text_path.py"), "--from-dashboard"]
     elif step == "path_doc":   # DESK_FRESH_2026_11_11: free; the database read-only, its row put into the chart
         argv = [script("text_path.py"), "--doc", doc, "--write", "--from-dashboard"]
+    elif step == "witness_first":   # WITNESS_FIRST_2026_12_11: free and read-only; /witness-first shows it
+        argv = [script("witness_first.py"), "--from-dashboard"]
     elif step == "redeem_all":   # REDEEM_2026_10_14: free and read-only
         argv = [script("redeem.py"), "--from-dashboard"]
     elif step in ("reingest_plan", "reingest"):   # REINGEST_2026_10_12: the plan is read-only; the re-ingest a writer
@@ -3746,6 +3750,280 @@ function _toast(m){var t=document.getElementById('toast');t.textContent=m;t.styl
 </body></html>""")
 
 
+WITNESS_FIRST_FILE = ROOT / "data" / "witness_decisions.json"   # WITNESS_FIRST_2026_12_11: written by scripts/witness_first.py
+_WF_LABEL = {"adopt": "adopt the witness", "scan": "the scan stays the base", "unsure": "unsure", "none": "nothing to compare"}
+_WF_CSS = (".wfintro{color:var(--muted);font-size:12.5px;line-height:1.55;margin-bottom:10px}.wfintro b{color:var(--cream)}"
+           ".wfchips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.wfchips span{border:1px solid var(--border);"
+           "border-radius:7px;padding:3px 9px;font-size:12px}.wfbar{position:relative;height:9px;width:150px;"
+           "background:var(--card2);border:1px solid var(--border);border-radius:4px;overflow:hidden;display:flex;margin:2px 0 4px}"
+           ".wfbar i{display:block;height:100%}.wfbar .c{background:#2f6b4a}.wfbar .tick{position:absolute;top:0;bottom:0;"
+           "width:2px;background:var(--gold)}.s-same{background:#2f6b4a}.s-spelling{background:#6fae8a}.s-matters{background:#a34848}"
+           ".s-unsure{background:#b08a2e}.wfnum{font-size:11px;color:var(--muted);white-space:nowrap}"
+           ".wfv{display:inline-block;border-radius:5px;padding:1px 7px;font-size:11.5px;border:1px solid var(--border)}"
+           ".wfv[data-key=adopt]{border-color:#2f6b4a;color:#9fd8b5}.wfv[data-key=scan]{border-color:#3d4f6b;color:#a9c2e6}"
+           ".wfv[data-key=unsure]{border-color:#6b5420;color:#e6c27a}.wfv[data-key=none]{color:var(--muted)}"
+           ".wfwhy{color:var(--muted);font-size:11.5px;margin-top:3px}.wfcmd{font-family:ui-monospace,monospace;font-size:10.5px;"
+           "color:#9ec3ff;word-break:break-all;margin-top:3px}.wfok{color:#9fd8b5;font-weight:600}.wfwarn{color:#e6c27a;font-size:11px}"
+           ".wfrule{margin-bottom:7px}.wfed{color:#d9a35b;font-size:11px;margin-top:3px}details.wfex{margin-top:5px;font-size:11.5px}details.wfex summary"
+           "{cursor:pointer;color:var(--gold)}.wfex li{margin:3px 0 0 16px}.wfbtn{margin:0 4px 4px 0}")
+_WF_JS = r"""/* WITNESS_FIRST_2026_12_11: confirm one line; the same code as witness_first.py --confirm, run as a desk job */
+async function wfConfirm(doc, as, undo, btn){
+  var what = undo ? 'Undo the confirmation of ' + doc : (as === 'scan' ? 'Confirm for ' + doc + ': the scan stays the base, '
+             + 'the witness is its check' : 'Confirm for ' + doc + ': adopt the witness');
+  if (!confirm(what + '? One line is added to data/witness_confirmed.jsonl; the guards and the translator read it.')) return;
+  var orig = btn.textContent; btn.disabled = true; btn.textContent = 'confirming...';
+  try{
+    var r = await fetch('/api/witness-first/confirm', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({doc: doc, as: as || '', undo: !!undo})});
+    var d = await r.json();
+    if (!d.job){ _toast('Not confirmed: ' + (d.error || 'unknown')); btn.disabled = false; btn.textContent = orig; return; }
+    for (var n = 0; n < 90; n++){
+      await new Promise(function(ok){ setTimeout(ok, 1000); });
+      var j = await (await fetch('/api/job/' + encodeURIComponent(d.job))).json();
+      if (j.error || j.state === 'done'){
+        var v = _rpVerdict((j.out || '') + String.fromCharCode(10) + (j.err || ''));
+        _toast(v.verdict || (j.ok ? 'done' : 'it did not finish: the Dashboard History has its lines'));
+        if (j.ok) setTimeout(function(){ location.reload(); }, 1500);
+        else { btn.disabled = false; btn.textContent = orig; }
+        return;
+      }
+    }
+  }catch(e){ _toast('Request failed: ' + e); }
+  btn.disabled = false; btn.textContent = orig;
+}"""
+
+
+@app.get("/witness-first")
+def witness_first_page():
+    """WITNESS_FIRST_2026_12_11: the e-text first (docs/GRETIL_FIRST_2026-12-11.md, Phase 1). For each scan and its
+    e-text witness: how much of the scan the witness has, how the passages both have differ (same, spelling, matters,
+    unsure), the verdict of the owner's rule and whether it is confirmed, with the commands. Reads one small file
+    (scripts/witness_first.py writes it); Measure again runs that script as a desk job (free, read-only); Confirm runs
+    its --confirm (/api/witness-first/confirm)."""
+    import html as _html
+    e = _html.escape
+    try:
+        res = json.loads(WITNESS_FIRST_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        res = None
+    bad = res is not None and not (isinstance(res, dict) and isinstance(res.get("texts") or [], list)
+                                   and all(isinstance(t, dict) for t in res.get("texts") or [])
+                                   and isinstance(res.get("rule") or {}, dict))
+    if bad:
+        res = None
+    pc = lambda x, d=0: "-" if x is None else ("%." + str(d) + "f%%") % (100.0 * float(x))
+    rule = (res or {}).get("rule") or {}
+    by = rule.get("coverage_by") if rule.get("coverage_by") in ("passages", "pages", "letters") else "passages"
+    try:
+        trs, tally = _wf_rows(res, rule, by, pc, e)
+    except (TypeError, ValueError, AttributeError, KeyError, IndexError):
+        trs, tally, bad, res = "", {}, True, None
+    if bad:
+        head = ("The measurement file (data\\witness_decisions.json) cannot be read: measure again (Measure again, or "
+                "python scripts\\witness_first.py).")
+    elif res:
+        head = ('As of <b>%s</b> (read from %s). The rule (yours, 11 Dec): adopt the witness when it has at least <b>%s</b> '
+                'of the scan&#39;s %s and fewer than <b>%s</b> of the passages both have differ in a way that changes the '
+                'translation, counting a difference only where vision and Tesseract read the scan alike against the '
+                'witness; a pair they read differently, or read once, is unsure, and an unsure pair counts against '
+                'adoption until it is read. <b>By words (proposed)</b>: the same coverage, and an estimated <b>%s or '
+                'less</b> of the witness&#39;s words matter: those both readings read alike against the witness, plus '
+                'the unsure words at the rate r at which a word the first reading flags proved the print&#39;s own '
+                'reading where Tesseract read it too (a word is unsure where the readings disagree or there is one '
+                'only, or where it differs by one small mark both OCRs may miss alike). <b>Spelling only</b> means only '
+                'these folds: a consonant doubled after r or in a cluster, an unaspirated stop before its aspirate, b '
+                'and v, n and its retroflex, the old na glyph both OCRs read as ra, a long or short i, u or r-vowel '
+                'inside a word, and sandhi at a word&#39;s edge. Read a text&#39;s differences (--show 20) before you '
+                'confirm it. Nothing is adopted until you confirm its line, as adopt or as scan, whichever rule you '
+                'follow.'
+                % (e(str(res.get("as_of") or "?").replace("T", " ")), e(str(res.get("db") or "")),
+                   pc(rule.get("min_coverage")), e(by), pc(rule.get("max_matters") if (rule.get("matters_by") or
+                                                                                    "passages") == "passages" else 0.05),
+                   pc(rule.get("max_words", 0.03))))
+    else:
+        head = ("Not measured yet: press Measure again, or run python scripts\\witness_first.py (free, read-only; a "
+                "minute or two).")
+    return _wf_page(res, head, trs, tally, e)
+
+
+def _wf_rows(res, rule, by, pc, e):
+    """WITNESS_FIRST_2026_12_11: the table's rows and the tally of the verdicts."""
+    trs, tally = "", {}
+    for r in (res or {}).get("texts") or []:
+        key = r.get("key") or "none"
+        tally[key] = tally.get(key, 0) + 1
+        if r.get("confirmed"):
+            tally["confirmed"] = tally.get("confirmed", 0) + 1
+        doc, cv, sh = str(r.get("doc") or ""), r.get("coverage") or {}, r.get("shares") or {}
+        d = e(doc, quote=True)
+        cov = cv.get(by)
+        covh = ('<div class="wfbar" title="the rule asks %s"><i class="c" style="width:%.1f%%"></i><span class="tick" '
+                'style="left:%.1f%%"></span></div><span class="wfnum">%s of %d %s &middot; %s of %d pages</span>'
+                % (pc(rule.get("min_coverage")), 100.0 * float(cov or 0), 100.0 * float(rule.get("min_coverage") or 0.9),
+                   pc(cov), int(cv.get("of_" + by) or cv.get("of_passages") or 0), e(by), pc(cv.get("pages")),
+                   int(cv.get("of_pages") or 0))) if cv else '<span class="muted">-</span>'
+        segs = "".join('<i class="s-%s" style="width:%.2f%%" title="%s %s"></i>' % (c, 100.0 * float(sh.get(c) or 0), c,
+                                                                                 pc(sh.get(c), 1))
+                       for c in ("same", "spelling", "matters", "unsure"))
+        rw = r.get("rule_words") or {}
+        diff = ('<div class="wfbar">%s</div><span class="wfnum">passages: same %s &middot; spelling %s &middot; <b>matter '
+                '%s</b> &middot; unsure %s (of %d)</span><br><span class="wfnum">words: <b>matter %s</b> &middot; unsure %s '
+                '&middot; <b>estimated %s</b> (r %s; of %d)</span>'
+                % (segs, pc(sh.get("same")), pc(sh.get("spelling")), pc(sh.get("matters"), 1), pc(sh.get("unsure")),
+                   int(r.get("paired") or 0), pc(rw.get("matters"), 1), pc(rw.get("unsure"), 1), pc(rw.get("est"), 1),
+                   pc(rw.get("r"), 1), int(rw.get("words") or 0))
+                ) if r.get("paired") else '<span class="muted">-</span>'
+        rules = [("Your rule (whole passages)", r.get("rule_owner"), "passages"),
+                 ("By words (proposed)", r.get("rule_words"), "words")]
+        if not all(x[1] for x in rules):
+            rules = [("Verdict", {"key": key, "verdict": r.get("verdict"), "why": r.get("why")}, "")]
+        verdict = "".join('<div class="wfrule"><span class="wfnum">%s%s</span><br><span class="wfv" data-key="%s">%s</span>'
+                          '<div class="wfwhy">%s</div></div>' % (
+                              e(lbl), " &middot; decides" if by_ and by_ == (r.get("matters_by") or "passages") else "",
+                              e(str(rr.get("key") or "none"), quote=True), e(str(rr.get("verdict") or "")),
+                              e(str(rr.get("why") or ""))) for lbl, rr, by_ in rules)
+        if r.get("edition_note"):
+            verdict += '<div class="wfed">Edition: %s</div>' % e(str(r["edition_note"]))
+        if r.get("vision_pages"):
+            verdict += '<div class="wfwhy">Pages to read: %s</div>' % e(", ".join(
+                "%s%s" % (p.get("page"), " (has vision)" if p.get("has_vision") else "") for p in r["vision_pages"]))
+        if r.get("vision_command"):
+            verdict += '<div class="wfcmd">%s</div><div class="wfwhy">about $%.2f of vision</div>' % (
+                e(str(r["vision_command"])), float(r.get("vision_usd") or 0))
+        exs = r.get("examples") or []
+        if exs:
+            lis = "".join('<li>%s, page %s, %s: %s</li>' % (
+                e(str(x.get("ref"))), e(str(x.get("page"))), e(str(x.get("class"))), "; ".join(
+                    "%s &rarr; %s%s" % (e(ev.get("witness") or "(nothing)"), e(ev.get("first") or "(nothing)"),
+                                        (" / Tesseract " + e(ev["second"] or "(nothing)")) if "second" in ev else "")
+                    for ev in (x.get("events") or [])[:3])) for x in exs[:12])
+            verdict += ('<details class="wfex"><summary>What differs (%d shown: the witness &rarr; the scan)</summary>'
+                        '<ul>%s</ul></details>' % (min(12, len(exs)), lis))
+        ck = r.get("confirmed")
+        conf = ('<span class="wfok">%s</span><br><span class="wfnum">%s</span>' % (
+            e(_WF_LABEL.get(ck, ck)), e(str(r.get("confirmed_at") or "").replace("T", " ")[:16]))) if ck else \
+            '<span class="muted">not yet</span>'
+        if ck and r.get("confirmed_measured_key") and r.get("confirmed_measured_key") != key:
+            conf += '<div class="wfwarn">measured since: %s</div>' % e(_WF_LABEL.get(key, key))
+        if ck and ck != key:
+            conf += '<div class="wfwarn">your call against the measure</div>'
+        btns, cmds = "", []
+        for k2, lbl in (("adopt", "Confirm adopt"), ("scan", "Confirm scan")):
+            if ck != k2:
+                btns += ('<button class="tr-rest wfbtn" data-doc="%s" onclick="wfConfirm(this.dataset.doc,&#39;%s&#39;,0,'
+                         'this)">%s</button>' % (d, k2, lbl))
+                cmds.append("python scripts\\witness_first.py --confirm %s --as %s" % (doc, k2))
+        if ck:
+            btns += ('<button class="tr-rest wfbtn" data-doc="%s" onclick="wfConfirm(this.dataset.doc,&#39;&#39;,1,this)">'
+                     'Undo</button>' % d)
+            cmds.append("python scripts\\witness_first.py --unconfirm %s" % doc)
+        if r.get("confirm"):
+            cmds.insert(0, str(r["confirm"]) + "   (what differs, free)")
+        trs += ('<tr><td><a href="/repair/%s">%s</a><br><span class="muted">%s</span></td><td>%s</td><td>%s</td>'
+                '<td>%s</td><td>%s</td><td>%s%s</td></tr>'
+                % (d, e(doc), e(str(r.get("witness") or "")), covh, diff, verdict, conf, btns,
+                   "".join('<div class="wfcmd">%s</div>' % e(c) for c in cmds)))
+    return trs, tally
+
+
+def _wf_page(res, head, trs, tally, e):
+    """WITNESS_FIRST_2026_12_11: the page around the table."""
+    chips = "".join('<span>%s <b>%d</b></span>' % (e(lbl), tally[k]) for k, lbl in
+                    (("adopt", "adopt"), ("scan", "the scan stays"), ("unsure", "unsure"), ("none", "nothing to compare"),
+                     ("confirmed", "confirmed")) if tally.get(k))
+    legend = ('<span class="wfnum"><i class="s-same" style="display:inline-block;width:9px;height:9px"></i> same '
+              '<i class="s-spelling" style="display:inline-block;width:9px;height:9px"></i> spelling only '
+              '<i class="s-matters" style="display:inline-block;width:9px;height:9px"></i> matters '
+              '<i class="s-unsure" style="display:inline-block;width:9px;height:9px"></i> unsure</span>')
+    body = ('<div class="srcpage"><p class="wfintro">Each e-text witness against its scan, for the translation: whether '
+            'the witness says what the scan says. %s</p><div class="wfchips">%s</div>%s'
+            '<div class="repairbar" id="rp-corpus" style="margin-top:10px"><button class="tr-rest rp" data-doc="corpus" '
+            'onclick="repairStep(this.dataset.doc,&#39;witness_first&#39;,this)">Measure again (free, read-only; a minute '
+            'or two)</button><span class="wfcmd" style="margin-left:8px">python scripts\\witness_first.py</span>'
+            '<div class="rpout"></div></div><div class="srcwrap" style="margin-top:12px"><table class="srct"><thead><tr>'
+            '<th>Text</th><th>The witness has</th><th>How the paired passages differ</th><th>Verdicts</th>'
+            '<th>Confirmed</th><th></th></tr></thead><tbody>%s</tbody></table></div>%s</div>'
+            % (head, chips, legend, trs, "" if trs else '<p class="srcnone">No witness measured yet.</p>'))
+    return ("""<!doctype html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>The e-text first</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0b0a08;--card:#161410;--card2:#1e1b16;--border:#2a271f;--gold:#c9952a;--cream:#ede4cc;--muted:#7a6d58}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--cream);font-family:'Inter',sans-serif;min-height:100vh}
+header{background:var(--card);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header a{color:var(--muted);font-size:12px;text-decoration:none}
+header a:hover{color:var(--gold)}
+header h1{font-size:18px;color:var(--gold);font-weight:700}
+.tr-rest{background:var(--card2);border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:5px 9px;font-family:'Inter',sans-serif;font-size:11.5px;font-weight:600;cursor:pointer}
+.tr-rest:hover{border-color:var(--gold);color:var(--gold)}
+.tr-rest:disabled{opacity:.6;cursor:default}
+.srcnone{color:var(--muted);font-size:12px;margin:10px 0}
+""" + _REPAIR_CSS + _SOURCES_CSS + _WF_CSS + """
+</style></head><body>
+<header><a href="/library">&larr; Library</a><a href="/">Dashboard</a><a href="/sources">Sources &amp; repairs</a><a href="/path">The path</a><a href="/benchmarks">Benchmarks</a><h1>The e-text first</h1></header>
+""" + body + """
+<div id="toast" style="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--gold);color:var(--cream);padding:10px 18px;border-radius:8px;font-size:13px;display:none;z-index:50;max-width:90vw"></div>
+<script>
+function _toast(m){var t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},6000);}
+""" + _REPAIR_JS + _WF_JS + """
+</script>
+</body></html>""")
+
+
+_WF_DOC = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,199}")   # WITNESS_FIRST_2026_12_11: a code, whole, no leading -
+
+
+def _wf_same_origin() -> bool:
+    """WITNESS_FIRST_2026_12_11: a request from this desk's own page: addressed to this machine by its loopback name and
+    the port it serves (not a name that resolves here: DNS rebinding), its Origin (when sent) this host, and the browser
+    not calling it cross-site."""
+    port = str(request.environ.get("SERVER_PORT") or "")
+    names = ("127.0.0.1", "localhost", "[::1]")
+    hosts = {n + ":" + port for n in names} | (set(names) if port in ("", "80") else set())
+    if (request.host or "").lower() not in hosts:
+        return False
+    o = request.headers.get("Origin")
+    if o:
+        from urllib.parse import urlparse
+        if urlparse(o).netloc != request.host:
+            return False
+    return request.headers.get("Sec-Fetch-Site") in (None, "", "same-origin", "none")
+
+
+@app.post("/api/witness-first/confirm")
+def api_witness_first_confirm():
+    """WITNESS_FIRST_2026_12_11: confirm (or undo) one line of /witness-first: witness_first.py --confirm <doc>
+    [--as adopt|scan] or --unconfirm <doc>, as a desk job (kind repair, mode witness_confirm). Local only; a JSON
+    body (a form elsewhere cannot send one, and without CORS no other page can) from this desk's own page; refused
+    while another witness-first job (a measure or a confirmation) is running or waiting. undo is true only as true, 1,
+    "1", "true" or "yes"; with undo, as is ignored."""
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return jsonify({"error": "local only"}), 403
+    if not request.is_json or not _wf_same_origin():
+        return jsonify({"error": "a JSON request from this desk's own page only"}), 403
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    doc = data.get("doc")
+    if not isinstance(doc, str) or not _WF_DOC.fullmatch(doc):
+        return jsonify({"error": "invalid or missing doc"}), 400
+    as_, undo = data.get("as") or "", data.get("undo") in (True, 1, "1", "true", "yes")
+    if not isinstance(as_, str):
+        return jsonify({"error": "as must be adopt or scan"}), 400
+    if as_ not in ("", "adopt", "scan"):
+        return jsonify({"error": "as must be adopt or scan"}), 400
+    with JOBS_LOCK:
+        busy = [j.mode for j in JOBS.values() if j.ok is None and j.mode in ("witness_first", "witness_confirm")]
+    if busy:
+        return jsonify({"error": "another witness-first job is running (%s): try again when it ends" % busy[0]}), 409
+    argv = [script("witness_first.py"), "--unconfirm" if undo else "--confirm", doc, "--from-dashboard"]
+    if as_ and not undo:
+        argv += ["--as", as_]
+    return jsonify({"job": launch("repair", doc, py(*argv), mode="witness_confirm"), "kind": "repair",
+                    "step": "witness_confirm"})
+
+
 REDEEM_FILE = ROOT / "data" / "redeem.json"   # REDEEM_2026_10_14: written by scripts/redeem.py
 _REDEEM_CACHE = {"key": None, "res": None}
 _REDEEM_CLS = {"redeemed": "r-ok", "mostly": "r-mid", "redo": "r-lo", "source": "r-lo", "replaced": "r-mid",
@@ -4441,7 +4719,7 @@ header h1{font-size:18px;color:var(--gold);font-weight:700}
 .srcnone{color:var(--muted);font-size:12px;margin:10px 0}
 """ + _REPAIR_CSS + _SOURCES_CSS + _JUDGED_CSS + """
 </style></head><body>
-<header><a href="/library">&larr; Library</a><a href="/">Dashboard</a><a href="/benchmarks">Benchmarks</a><a href="/path">The path</a><h1>Sources &amp; repairs</h1></header>
+<header><a href="/library">&larr; Library</a><a href="/">Dashboard</a><a href="/benchmarks">Benchmarks</a><a href="/path">The path</a><a href="/witness-first">The e-text first</a><h1>Sources &amp; repairs</h1></header>
 """ + body + """
 <div id="toast" style="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--gold);color:var(--cream);padding:10px 18px;border-radius:8px;font-size:13px;display:none;z-index:50;max-width:90vw"></div>
 <script>
@@ -5808,6 +6086,7 @@ function _jobVerdict(j){{
   if(j.ok===false && /allow-debris|ocr_consensus|TRANSLATE_DEBRIS_GUARD/.test(out)) return {{word:'held', text:'Held: the OCR of this text carries Tesseract debris and its page PDFs are in the inbox, so the source is repaired first (OCR consensus, no spend). Reload the Library: the note under the text has the command.'}};
   if(j.ok===false && /HOLD_2026_10_14/.test(out)) return {{word:'held', text:'Held: this text is withdrawn or set aside (data/source_verdicts.jsonl), so it is not translated further: a better source first. Nothing was spent.'}};
   if(j.ok===false && /KILLED/.test(out)) return {{word:'stopped', text:'Stopped by hand.'}};
+  if(j.ok===false && /GRETIL_FIRST_P0_2026_12_11/.test(out) && /one translation per text/.test(out)) return {{word:'refused', text:'Refused: one translation per text - compare and confirm on /witness-first', link:'/witness-first'}};   /* WITNESS_FIRST_2026_12_11 */
   if(j.ok===false) return {{word:'failed', text:'It failed: the Dashboard History has the reason.'}};
   if(out.indexOf('[NOTHING]')>=0) return {{word:'nothing to do', text:'Nothing to translate: every verse has it already, or what is left is illegible OCR (re-OCR it rather than translate).'}};
   var m=out.match(/Done[.] ([0-9]+)[/]([0-9]+) translated [|] ([0-9]+) quality-skipped/);
@@ -5819,6 +6098,7 @@ async function _watchJob(id, doc, lang, btn, orig, n){{
     var j=await (await fetch('/api/job/'+encodeURIComponent(id))).json();
     if(j.state==='done'){{
       var v=_jobVerdict(j); btn.textContent=v.word; btn.title=v.text; btn.disabled=false;
+      if(v.link && btn.parentNode && !btn.parentNode.querySelector('a.wflink')){{ var a=document.createElement('a'); a.className='wflink'; a.href=v.link; a.textContent='compare and confirm'; a.style.marginLeft='6px'; btn.parentNode.insertBefore(a, btn.nextSibling); }}   /* WITNESS_FIRST_2026_12_11 */
       _toast(doc+' ('+lang.toUpperCase()+'): '+v.text); return;
     }}
     btn.textContent = j.state==='queued' ? 'queued: after the running one' : 'translating...';

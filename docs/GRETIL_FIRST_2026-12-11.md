@@ -83,3 +83,14 @@ phase is built, tested and released as the desk's other work is (a patch, its te
 2. Hindi before release, or English alone for a witness.
 3. The order and a ceiling for Phase 2 within the Claude credit (until 8 Jan 2027).
 4. Publishing the witnesses on the site with their GRETIL credit, or keeping them on the desk.
+
+## The decisions, 11 Dec, 18:39 (DOCS131_2026_12_11)
+
+1. The rule: asked "is it efficient and accurate?". Measured on all 16 witnesses: as worded it adopts none; by words
+   (the proposed rule, shown beside it on /witness-first) it adopts 2 (Yama, Parashara); Narasimha is just over. Nothing is adopted until the owner confirms a
+   text (data\witness_confirmed.jsonl). docs\ASKS_2026-10-22.md, section 43.
+2. Hindi before release: no. A witness is released on its English.
+3. The credit: $190 until 8 Jan 2027; the Batch API, a trial first, then what the owner confirms (with the texts of their own);
+   $15 kept back; the last submission by 6 Jan.
+4. The site: yes, with the GRETIL credit (C32), and one frontend for the site and an offline app
+   (docs\FRONTEND_ONE_2026-12-11.md).

@@ -55,6 +55,16 @@ repair or a new reading the chart of a fortnight before kept saying "vision has 
 path was "retire" (a duplicate: that needs every text) is charted again only by the whole chart.
 
   python scripts\\text_path.py --doc gandharva_veda_natya_shastra --write
+
+GRETIL_FIRST_P0_2026_12_11 (the owner, 11 Dec: the GRETIL e-texts first; Hindi is not required before a witness is
+released): a scan that has an e-text witness (a line of data/witnesses.jsonl, read beside the register, names it as
+the scan) and whose path is "repair the scan" is charted the e-text first: its NEXT is the comparison
+(witness_first.py, free), then the witness's translation; the vision repair becomes an ALSO. The owner's confirmed
+decision (data/witness_confirmed.jsonl, the latest line a scan) says more: "adopt": NEXT is the witness's
+translation; "scan" (the scan stays the base): the repair stays NEXT, the witness an ALSO. The measured decision
+(data/witness_decisions.json) is only said. The path stays "repair" (the desk keeps holding the scan's own
+translation); the row gains "etext_first" and "cost_repair" (the vision estimate), and its "cost" is 0. A witness's
+translate step asks for its English only ("Finish EN in the Library"); a scan's as before.
 """
 from __future__ import annotations
 
@@ -273,6 +283,122 @@ def apply_cmd(f: dict, rp: str) -> str:
     return rp + " --apply" + ((" --replace %d" % f["english"]) if f.get("english") else "")
 
 
+def witnessed(path: Path) -> dict:
+    """GRETIL_FIRST_P0_2026_12_11: {scan: its e-text witness} from data/witnesses.jsonl ("doc" the scan, "witness" the
+    e-text <doc>__w_<site>, as etext_witness.py writes them)."""
+    out = {}
+    try:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("doc") and "__w_" in str(r.get("witness") or "") \
+                    and "__w_" not in str(r["doc"]):
+                out[str(r["doc"])] = str(r["witness"])
+    except OSError:
+        pass
+    return out
+
+
+def confirmed(path: Path) -> dict:
+    """GRETIL_FIRST_P0_2026_12_11: the owner's confirmed decisions (data/witness_confirmed.jsonl, witness_first.py
+    --confirm): {scan: {"key": "adopt" or "scan", "witness"}}, the latest line a scan; a null key unconfirms. A file
+    missing or unreadable: none."""
+    out = {}
+    try:
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("doc"):
+                out[str(r["doc"])] = {"key": r.get("key") if r.get("key") in ("adopt", "scan") else "",
+                                      "witness": str(r.get("witness") or "")}
+    except OSError:
+        pass
+    return {k: v for k, v in out.items() if v["key"]}
+
+
+def measured(path: Path) -> dict:
+    """GRETIL_FIRST_P0_2026_12_11: witness_first.py's measured keys (data/witness_decisions.json, "texts"): {scan or
+    witness: adopt, scan, unsure or none}; a scan with several witnesses is "scan" only when every one says so. Said,
+    never acted on; a file missing or unreadable: none."""
+    rank = {"adopt": 0, "unsure": 1, "none": 2, "scan": 3}
+    out = {}
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8")).get("texts") or []
+    except (OSError, ValueError, AttributeError):
+        return out
+    for r in rows if isinstance(rows, list) else []:
+        if isinstance(r, dict) and r.get("key") in rank:
+            for k in (r.get("doc"), r.get("witness")):
+                if k and rank[r["key"]] < rank.get(out.get(str(k)), 9):
+                    out[str(k)] = r["key"]
+    return out
+
+
+def confirm_cmd(scan: str, meas: str, want: str = "adopt") -> str:
+    """GRETIL_FIRST_P0_2026_12_11: the command that confirms: the measured key as it is when it is adopt or scan, else
+    --as <want> (witness_first.py refuses a bare --confirm of an unsure or none)."""
+    return "python scripts\\witness_first.py --confirm %s%s" % (scan, "" if meas in ("adopt", "scan") else " --as %s" % want)
+
+
+def decision_said(doc: str, conf: str, meas: str) -> str:
+    """GRETIL_FIRST_P0_2026_12_11: the decision in words: the owner's confirmed one, else the measured one, not yet
+    confirmed, else none; with the command that confirms."""
+    if conf:
+        return "confirmed: %s" % conf
+    if meas:
+        return "measured: %s, not yet confirmed: %s" % (meas, confirm_cmd(doc, meas))
+    return "no decision yet: compare first, then confirm on /witness-first"
+
+
+def finish_en(doc: str, en_left: bool = True) -> str:
+    """GRETIL_FIRST_P0_2026_12_11: the translate step in words: an e-text witness needs no Hindi (the owner, 11 Dec)."""
+    if "__w_" not in doc:
+        return "translate it: Finish EN and Add Hindi in the Library"
+    if en_left:
+        return "translate it: Finish EN in the Library (Hindi is not required for a witness, 11 Dec)"
+    return ("translate it: its English is in; Add Hindi in the Library only if you want it (Hindi is not required for a "
+            "witness, 11 Dec)")
+
+
+def etext_first(o: dict, f: dict) -> dict:
+    """GRETIL_FIRST_P0_2026_12_11: the repair step of a scan that has an e-text witness, turned round: the comparison
+    and the witness's translation first (the witness's translation alone when the owner confirmed "adopt"); the
+    vision repair an ALSO, its estimate kept as cost_repair. Confirmed "scan": the repair stays NEXT, the witness
+    noted."""
+    doc, w = f["doc"], f["witnessed"]
+    conf, meas = f.get("witness_confirmed") or "", f.get("witness_measured") or ""
+    said = decision_said(doc, conf, meas)
+    et = f.get("etext") or {}
+    cmp_ = "python scripts\\witness_first.py --doc %s" % doc
+    o["etext_first"] = {"witness": w, "compare": cmp_, "repair": list(o.get("next") or []), "confirmed": conf,
+                        "measured": meas}
+    if conf == "scan":
+        o["also"] = list(o.get("also") or []) + ["%s (the scan stays the base): its e-text witness %s is its check (the "
+                                                 "comparison again: %s, free)" % (said, w, cmp_)]
+        return o
+    o["why"] = "the e-text first: its witness %s%s; %s; the scan: %s" % (
+        w, (" is here (%d passages, %d English)" % (et.get("passages") or 0, et.get("english") or 0))
+        if et.get("doc") == w else " (data/witnesses.jsonl)", said, o["why"])
+    o["also"] = (["the scan's vision repair, only if the comparison says the scan is wanted: %s" % o["next"][0]]
+                 if o.get("next") else []) + list(o.get("also") or [])
+    if conf == "adopt":
+        o["next"] = ["translate the witness %s in the Library, its English: you adopted it (one translation per text: "
+                     "the scan's own is refused while the witness has one)" % w,
+                     "the comparison again (free; no model, the database read only): %s" % cmp_]
+    else:
+        o["next"] = ["the e-text first: compare (witness_first.py), then translate the witness: %s   (free; no model, "
+                     "the database read only)" % cmp_,
+                     "then translate the witness %s in the Library, its English (one translation per text: the scan's "
+                     "own is refused while the witness has one)" % w]
+    o["cost_repair"] = o.get("cost") or 0.0
+    o.update(cost=0.0, cost_hi=0.0, cost_lo=0.0)
+    return o
+
+
 def tr_cost(n_en: int, n_hi: int, pr: dict) -> float:
     return (max(0, n_en) + max(0, n_hi)) * pr["passage"]
 
@@ -328,7 +454,7 @@ def decide(f: dict, pr: dict) -> dict:
             why += ("; but the database holds %s on %d page(s): translated now, the English would be made from it"
                     % ("Tesseract's reading" if vis_pct < 50.0 else "the old reading", chg))
         o.update(path="in_repair", why=why,
-                 next=first + ["translate it: Finish EN and Add Hindi in the Library", q0 + " --release   (once the "
+                 next=first + [finish_en(doc, left > max(2, 0.02 * n)), q0 + " --release   (once the "
                                "translation is back; it refuses before)"],
                  cost=tr_cost(left + (f.get("changed_en", 0) if pending else 0),
                               max(0, n - hi) + (f.get("changed_hi", 0) if pending else 0), pr))
@@ -340,7 +466,7 @@ def decide(f: dict, pr: dict) -> dict:
         todo_tr = left > max(2, 0.02 * n) or (en and hi_left > max(2, 0.05 * en))
         o.update(path="in_repair", why=("an e-text witness of %s (%d passages, English %d, Hindi %d): here only, until it "
                                         "is adopted" % (of, n, en, hi)),
-                 next=(["translate it: Finish EN and Add Hindi in the Library"] if todo_tr else []) +
+                 next=([finish_en(doc, left > max(2, 0.02 * n))] if todo_tr else []) +   # GRETIL_FIRST_P0_2026_12_11
                       [q0 + " --release   (adopts it: the next mirror run sends it to the site%s)"
                        % (" once it is translated" if todo_tr else "")],
                  cost=tr_cost(left, max(0, n - hi), pr))
@@ -432,6 +558,8 @@ def decide(f: dict, pr: dict) -> dict:
                 o["also"].append("its e-text %s is here (%d passages): it may be the better reading; compare them first "
                                  "(free): python scripts\\benchmark_sources.py --doc %s"
                                  % (f["etext"]["doc"], f["etext"]["passages"], doc))
+            if f.get("witnessed"):   # GRETIL_FIRST_P0_2026_12_11: the e-text first (the owner, 11 Dec)
+                o = etext_first(o, f)
             return o
         if damaged:
             o.update(path="source", why=("Tesseract's text: %s; its scan is not here (%d page PDFs)%s"
@@ -460,7 +588,7 @@ def decide(f: dict, pr: dict) -> dict:
         if pending:
             why += ("; %d page(s) of the repair are not in the database yet: they go in first, so their old reading "
                     "is not translated" % chg)
-        o.update(path="translate", why=why, next=first + ["translate it: Finish EN and Add Hindi in the Library"],
+        o.update(path="translate", why=why, next=first + [finish_en(doc, left > max(2, 0.02 * n))],
                  cost=tr_cost(left + (f.get("changed_en", 0) if pending else 0),
                               max(0, n - hi) + (f.get("changed_hi", 0) if pending else 0), pr))
         return o
@@ -550,6 +678,13 @@ def chart(a) -> dict:
             w = facts[code]
             facts[base]["etext"] = {"doc": code, "passages": w.get("passages") or 0, "english": w.get("english") or 0,
                                     "witness": w.get("state") == "witness"}
+    wit = witnessed(Path(a.verdicts).parent / "witnesses.jsonl")   # GRETIL_FIRST_P0_2026_12_11: beside the register
+    conf = confirmed(Path(a.verdicts).parent / "witness_confirmed.jsonl") if wit else {}
+    meas = measured(Path(a.verdicts).parent / "witness_decisions.json") if wit else {}
+    for code in facts:
+        if code in wit:
+            facts[code].update(witnessed=wit[code], witness_confirmed=(conf.get(code) or {}).get("key", ""),
+                               witness_measured=meas.get(code, ""))
     succ = {v: k for k, v in dbf["retired"].items() if v}
     for code, f in facts.items():
         if code in succ:

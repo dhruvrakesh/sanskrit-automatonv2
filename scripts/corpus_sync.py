@@ -14,6 +14,10 @@ index, mt_cache, usage and budget tables, retired documents.
 SCHOLAR_MIRROR_2026_10_18: the scholarly English (scholar_translations) travels too, as two translation rows a verse:
 en-x-scholar (its English; translation_score its fidelity, translation_qa its fluency) and en-x-scholar-meta (JSON:
 status, review, notes, doubts, a sentence's range). The site reads them with public.corpus_reader_scholar (C18).
+WITNESS_RELEASE_2026_12_11: an e-text witness (<scan>__w_<site>, etext_witness.py) travels once the register says it was
+released, its licence is known and lets the site show it, it is on no never-show list, and the site can show its credit
+(C32: docs/cloud/C32_WITNESS_CREDIT.sql); it carries its credit in its docs row. Its scan is never withdrawn here: the
+plan prints the command, for the owner to run once he has read the witness on the site (the rule: witness_plan below).
 
 How it is idempotent:
   - every row gets row_hash = md5 of its mirrored columns;
@@ -217,6 +221,306 @@ def _withdrawn_docs() -> set:
     return {d for d, s in last.items() if s == "withdrawn"}
 
 
+# --- WITNESS_RELEASE_2026_12_11: an e-text witness goes to the site on its English, with its credit ----------------
+# The owner, 11 Dec 2026: the e-text witnesses (<scan>__w_<site>, etext_witness.py, data/witnesses.jsonl) go to the
+# site, released on their English alone (repair_text.py --release; Hindi is not required: GRETIL_FIRST_P0_2026_12_11);
+# the site and the offline app share one frontend. A witness is sent when
+#   1. the register (data/source_verdicts.jsonl) says it was released: the latest of its "witness", "released" and
+#      "withdrawn" records is "released" (a witness in repair keeps its last version on the site, as any text);
+#   2. its licence is known and lets the site show it, and its credit is whole: the source and licence of its entry in
+#      configs/editions.json (an entry with "enabled": false will do), else GRETIL's when its line in
+#      data/witnesses.jsonl names GRETIL (or, with no line, its name ends __w_gretil): CC BY-NC-SA 4.0, GRETIL and the
+#      file's address; and its data entry, the entry's "credit" or the "Data entry:" (or "Input by") line of the GRETIL
+#      file it was read from (data/raw_witness/<witness>/witness.json "file", else sources/<scan>/<file>). Without a
+#      data entry it is not sent: "credit incomplete";
+#   3. it is on no never-show list: the Mahabharata e-text (BORI 1999: GRETIL's file is for reference purposes only),
+#      B. C. Law's book (in copyright), a text configs/edition_rights.json marks "never_show": true;
+#   4. the site can show its credit: the mirror's manifest says "_features": {"doc_credit": true} (C32). Until then a
+#      witness the site has (its passages, or only its docs row) keeps its copy there as it is (nothing of it sent or
+#      retired), and one it has not waits.
+# Its credit travels as the docs row's "credit" (JSON); any other text's row, and so its hash, is as before. Its scan is
+# never withdrawn here: when the owner confirmed the witness for it (data/witness_confirmed.jsonl, witness_first.py
+# --confirm or /witness-first: the latest line of the scan, key "adopt", this witness) and the scan is live, the plan
+# prints repair_text.py --withdraw for him to run once he has read the witness on the site; witness_first.py's measured
+# key alone decides nothing. A witness that is the only copy (no scan here) is just sent.
+WITNESS_MARK = "WITNESS_RELEASE_2026_12_11"
+WITNESSES_PATH = ROOT / "data" / "witnesses.jsonl"
+CONFIRMED_PATH = ROOT / "data" / "witness_confirmed.jsonl"   # the owner's confirmed keys (witness_first.py --confirm)
+RAW_WITNESS_DIR = ROOT / "data" / "raw_witness"               # <witness>/witness.json: the file it was read from
+SOURCES_DIR = ROOT / "sources"                                # <scan>/<file>: the e-text as fetched
+HEADER_LABELS = ("Data entry", "Contribution", "Date of this version", "Source", "Publisher", "Licence",
+                 "Interpretive markup", "Notes", "Revisions")   # a GRETIL TEI header's fields, "Header" to "Text"
+HEADER_MAX_BYTES = 8000000   # a GRETIL file is read whole up to this (the Manusmrti's is 2.2 MB)
+INCOMPLETE = "credit incomplete: add its data-entry line to configs\\editions.json (enabled:false)"
+EDITIONS_PATH = ROOT / "configs" / "editions.json"
+CREDIT_FEATURE = "doc_credit"       # corpus_manifest()'s "_features" once C32 is pasted
+GRETIL_NAME = "GRETIL (G\u00f6ttingen Register of Electronic Texts in Indian Languages, SUB G\u00f6ttingen)"
+GRETIL_HOME = "https://gretil.sub.uni-goettingen.de/"
+GRETIL_HOST = "gretil.sub.uni-goettingen.de"
+CC_BY_NC_SA_4 = "CC BY-NC-SA 4.0"
+LICENCE_URLS = {"CC BY-NC-SA 4.0": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+                "CC BY-NC-SA 3.0": "https://creativecommons.org/licenses/by-nc-sa/3.0/",
+                "CC BY-SA 4.0": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "CC BY-NC 4.0": "https://creativecommons.org/licenses/by-nc/4.0/",
+                "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+                "CC0 1.0": "https://creativecommons.org/publicdomain/zero/1.0/"}
+SHOWN_LICENCES = set(LICENCE_URLS) | {"CC BY-SA 3.0", "CC BY-NC 3.0", "CC BY 3.0", "PUBLIC DOMAIN"}   # no -ND, no "reference only"
+NEVER_SHOW = ((r"(^|[^a-z0-9])(mbh|mahabharata)",
+               "the Mahabharata e-text (BORI, 1999): GRETIL's file is for reference purposes only"),
+              (r"(^|[^a-z])b[\s._-]*c[\s._-]*law([^a-z]|$)|bimala[\s._-]*churn", "B. C. Law's book, in copyright"))
+WITNESS_PUB = ("witness", "released", "withdrawn")
+
+
+def _register_records() -> dict:
+    """WITNESS_RELEASE_2026_12_11: {code: [status, ...]} of data/source_verdicts.jsonl, in its order (SA_SOURCE_VERDICTS
+    names another file)."""
+    p = Path(os.environ.get("SA_SOURCE_VERDICTS") or (ROOT / "data" / "source_verdicts.jsonl"))
+    out = {}
+    try:
+        with open(p, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(r, dict) and r.get("doc"):
+                    out.setdefault(str(r["doc"]), []).append(r.get("status"))
+    except OSError:
+        pass
+    return out
+
+
+def _json_file(env: str, default: Path):
+    try:
+        return json.loads(Path(os.environ.get(env) or default).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def witness_lines() -> dict:
+    """WITNESS_RELEASE_2026_12_11: {witness: {"of", "site", "url", "file"}} of data/witnesses.jsonl (SA_WITNESSES names
+    another file), each field its latest value (an ingest or a mend line names the witness without its site)."""
+    p = Path(os.environ.get("SA_WITNESSES") or WITNESSES_PATH)
+    out = {}
+    try:
+        with open(p, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if not isinstance(r, dict) or not r.get("witness"):
+                    continue
+                w = out.setdefault(str(r["witness"]), {})
+                for k_in, k_out in (("doc", "of"), ("site", "site"), ("url", "url"), ("file", "file")):
+                    if r.get(k_in):
+                        w[k_out] = str(r[k_in])
+    except OSError:
+        pass
+    return out
+
+
+def witness_confirmed() -> dict:
+    """WITNESS_RELEASE_2026_12_11: the owner's confirmed decisions, {scan: {"key": "adopt" | "scan" | "", "witness",
+    "at"}}: the latest line of each scan in data/witness_confirmed.jsonl (witness_first.py --confirm, /witness-first;
+    a null key undoes one). SA_WITNESS_CONFIRMED names another file (the tests), as translate_passages.py's."""
+    p = Path(os.environ.get("SA_WITNESS_CONFIRMED") or CONFIRMED_PATH)
+    out = {}
+    try:
+        for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(r, dict) and r.get("doc"):
+                out[str(r["doc"])] = {"key": r.get("key") if r.get("key") in ("adopt", "scan") else "",
+                                      "witness": str(r.get("witness") or ""), "at": str(r.get("at") or "")}
+    except OSError:
+        pass
+    return out
+
+
+def witness_source(code: str, line: dict):
+    """WITNESS_RELEASE_2026_12_11: the e-text file a witness was read from, or None: data/raw_witness/<witness>/
+    witness.json's "file" (relative to the repository, or absolute), else sources/<scan>/<file of its line>
+    (SA_RAW_WITNESS and SA_SOURCES_DIR name other folders: the tests)."""
+    cands = []
+    j = _json_file("SA_NO_SUCH_VARIABLE", Path(os.environ.get("SA_RAW_WITNESS") or RAW_WITNESS_DIR) / code / "witness.json")
+    f = str((j or {}).get("file") or "").strip() if isinstance(j, dict) else ""
+    if f:
+        q = Path(f.replace("\\", "/"))
+        cands.append(q if q.is_absolute() else ROOT / q)
+    if line.get("of") and line.get("file"):
+        cands.append(Path(os.environ.get("SA_SOURCES_DIR") or SOURCES_DIR) / line["of"] / line["file"])
+    for q in cands:
+        try:
+            if q.is_file():
+                return q
+        except OSError:
+            continue
+    return None
+
+
+def etext_header(path) -> dict:
+    """WITNESS_RELEASE_2026_12_11: {"data_entry", "source", "title"} of a GRETIL file's header (the lines from "Header"
+    to "Text", as etext_witness.gretil_header reads them; UTF-8, else cp1252, read strictly): its "Data entry:" field,
+    else an "Input by ..." line; its
+    "Source:"; its <title> without " (GRETIL)". {} when the file has no such header."""
+    import html as _html
+    import re
+    try:
+        with open(path, "rb") as f:
+            data = f.read(HEADER_MAX_BYTES)
+    except OSError:
+        return {}
+    if len(data) == HEADER_MAX_BYTES and b"\n" in data:
+        data = data[:data.rindex(b"\n")]   # a whole last line: never half a character
+    raw = None
+    for enc in ("utf-8", "cp1252"):   # strictly: a byte neither reads is never turned into a credit
+        try:
+            raw = data.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if raw is None:
+        return {}
+    lines = [" ".join(x.split()) for x in _html.unescape(re.sub(r"<[^>]+>", "\n", raw)).splitlines() if x.strip()]
+    if "Header" not in lines:
+        return {}
+    a = lines.index("Header")
+    fields, cur, inputs = {}, None, []
+    for x in lines[a + 1:]:
+        if x == "Text":
+            break
+        if x.endswith(":") and x[:-1] in HEADER_LABELS:
+            cur = x[:-1]
+            fields.setdefault(cur, [])
+            continue
+        m = re.match(r"(?i)^input by\s+(.+)$", x)
+        if m:
+            inputs.append(m.group(1))
+        if cur:
+            fields[cur].append(x)
+    de = " ".join(fields.get("Data entry") or []).strip(" .;,") or (inputs[0].strip(" .;,") if inputs else "")
+    src = " ".join(fields.get("Source") or []).strip(" ;,")
+    m = re.search(r"(?is)<title[^>]*>(.*?)</title>", raw)
+    title = re.sub(r"\s*\(GRETIL\)\s*$", "", " ".join(_html.unescape(m.group(1)).split())) if m else ""
+    return {"data_entry": de, "source": src if len(src.strip(" .")) > 1 else "", "title": title}
+
+
+def _https(u) -> str:
+    u = str(u or "").strip()
+    return u if u.startswith("https://") and not any(c in u for c in " \"'<>") else ""
+
+
+def never_shown(code: str, line: dict) -> str:
+    """WITNESS_RELEASE_2026_12_11: why a witness may never be shown on the site, else ''."""
+    import re
+    hay = [str(x or "").lower() for x in (code, line.get("of"), line.get("file"), line.get("url"))]
+    for pat, why in NEVER_SHOW:
+        if any(re.search(pat, h) for h in hay if h):
+            return why
+    r = edition_rights().get(code) or {}
+    if r.get("never_show"):
+        return str(r.get("why") or r.get("notice") or "configs/edition_rights.json says never_show").strip()
+    return ""
+
+
+def licence_shown(name) -> bool:
+    """WITNESS_RELEASE_2026_12_11: a licence that lets the site show the text and its English (CC BY, BY-SA, BY-NC,
+    BY-NC-SA, CC0, the public domain); a NoDerivatives licence, "reference only" or an unknown one does not."""
+    return " ".join(str(name or "").split()).upper() in {x.upper() for x in SHOWN_LICENCES}
+
+
+def witness_credit(code: str, line: dict, editions=None) -> dict:
+    """WITNESS_RELEASE_2026_12_11: the credit a witness carries to the site; {} when its licence is not known, and
+    "_incomplete" when no data entry is found. Its entry in configs/editions.json first (SA_EDITIONS names another
+    file), else GRETIL's; the data entry the entry's "credit", else the GRETIL file's header ("Data entry: ...")."""
+    eds = editions if editions is not None else (_json_file("SA_EDITIONS", EDITIONS_PATH) or {})
+    ents = [e for e in ((eds.get("editions") if isinstance(eds, dict) else None) or [])
+            if isinstance(e, dict) and e.get("doc") == code]
+    ents.sort(key=lambda e: not e.get("enabled"))
+    of = line.get("of") or (code.rsplit("__w_", 1)[0] if "__w_" in code else "")
+    site = (line.get("site") or (code.rsplit("__w_", 1)[1] if "__w_" in code and not line else "")).lower()
+    url = _https(line.get("url"))
+    src = next((e.get("source") for e in ents if isinstance(e.get("source"), dict)
+                and str(e["source"].get("name") or "").strip() and str(e["source"].get("licence") or "").strip()), None)
+    if src:
+        name, curl, credit, lic = src.get("name"), _https(src.get("url")), src.get("credit"), src.get("licence")
+        lurl, note, basis = _https(src.get("licence_url")), src.get("note"), "configs/editions.json"
+    elif site == "gretil" or GRETIL_HOST in url:
+        f = str(line.get("file") or "").strip()
+        name, curl, credit, lic = GRETIL_NAME + (", file %s" % f if f else ""), url or GRETIL_HOME, "", CC_BY_NC_SA_4
+        lurl, note, basis = "", "", "GRETIL"
+    else:
+        return {}
+    if not str(credit or "").strip() or not src:   # the data entry (and GRETIL's source): the file's own header
+        sf = witness_source(code, line)
+        hdr = etext_header(sf) if sf else {}
+        if not str(credit or "").strip() and hdr.get("data_entry"):
+            credit, basis = "Data entry: %s" % hdr["data_entry"], basis + " + the file's header"
+        if not src and hdr.get("source"):
+            note = "GRETIL's source: %s" % hdr["source"]
+    lic = " ".join(str(lic).split())
+    gretil = "GRETIL" in str(name) or site == "gretil" or GRETIL_HOST in (curl or "")
+    out = {"kind": "etext-witness", "label": "GRETIL e-text" if gretil else "E-text", "of": of, "site": site,
+           "source": name, "url": curl, "credit": credit, "licence": lic,
+           "licence_url": lurl or LICENCE_URLS.get(lic, ""), "note": note}
+    out = {k: str(v).strip() for k, v in out.items() if v is not None and str(v).strip()}
+    out["_basis"] = basis
+    if not out.get("credit"):
+        out["_incomplete"] = True   # no data entry found: not sent (witness_plan)
+    return out
+
+
+def witness_plan(codes, reg=None) -> dict:
+    """WITNESS_RELEASE_2026_12_11: {code: plan} of the witnesses among `codes` (a name with __w_, or one in
+    data/witnesses.jsonl): {"of", "status", "send", "why", "credit", "confirmed", "hold"}; send is the rule's verdict,
+    the site's ability to show a credit apart (Run.execute asks the mirror); hold: released, but its licence or its
+    credit fails, so a copy the site has is kept as it is (never retired for that) and none is sent."""
+    lines = witness_lines()
+    reg = _register_records() if reg is None else reg
+    eds = _json_file("SA_EDITIONS", EDITIONS_PATH) or {}
+    conf = witness_confirmed()
+    out = {}
+    for code in codes:
+        if not code or not ("__w_" in code or code in lines):
+            continue
+        line = lines.get(code) or {}
+        of = line.get("of") or (code.rsplit("__w_", 1)[0] if "__w_" in code else "")
+        pub = [s for s in reg.get(code, []) if s in WITNESS_PUB]
+        p = {"of": of, "status": pub[-1] if pub else None, "send": False, "why": "", "credit": {},
+             "confirmed": conf.get(of) or {}, "hold": False}
+        never = never_shown(code, line)
+        if never:
+            p["why"] = "never on the site: %s" % never
+        elif p["status"] != "released":
+            p["why"] = ("local only: the register says %s (python scripts\\repair_text.py --doc %s --release, once "
+                        "translated)" % (p["status"] or "nothing of it", code))
+        else:
+            cr = witness_credit(code, line, eds)
+            if not cr:
+                p["why"] = ("its licence is not known: give it a source and a licence in configs/editions.json (an "
+                            "entry with \"enabled\": false will do)")
+            elif not licence_shown(cr.get("licence")):
+                p["why"] = "its licence (%s) does not let the site show it" % cr.get("licence")
+            elif cr.get("_incomplete"):
+                p["why"], p["credit"] = INCOMPLETE, cr   # what was found, for the plan
+            else:
+                p["send"], p["credit"] = True, cr
+            p["hold"] = not p["send"]   # released, but its licence or credit fails: the site keeps what it has
+        out[code] = p
+    return out
+
+
+def all_doc_rows(con):
+    """WITNESS_RELEASE_2026_12_11: every row of docs as live_docs reads it: (id, code, category, src_path, glossary,
+    created_at)."""
+    cols = _cols(con, "docs")
+    sel = ["id", "code"] + [c if c in cols else "NULL" for c in ("category", "src_path", "glossary", "created_at")]
+    return con.execute("SELECT %s FROM docs ORDER BY id" % ", ".join(sel)).fetchall()
+
+
 def live_docs(con, include_retired: bool = False):
     """[(id, code, category, src_path, glossary, created_at)] of documents to mirror."""
     cols = _cols(con, "docs")
@@ -229,6 +533,7 @@ def live_docs(con, include_retired: bool = False):
     out = []
     witness = _witness_docs()   # ETEXT_WITNESS_2026_10_11: local until adopted
     withdrawn = _withdrawn_docs()   # PATH_2026_10_12: off the site until restored
+    wplan = witness_plan([r[1] for r in rows])   # WITNESS_RELEASE_2026_12_11: released, licensed, not never-shown
     for r in rows:
         code = r[1]
         if not code:
@@ -236,6 +541,8 @@ def live_docs(con, include_retired: bool = False):
         if not include_retired and (code.endswith("-RETIRED") or code in retired):
             continue
         if code in witness or code in withdrawn:
+            continue
+        if code in wplan and not wplan[code]["send"]:   # WITNESS_RELEASE_2026_12_11
             continue
         out.append(r)
     return out
@@ -302,12 +609,15 @@ class Group:
         return digest(self.hashes)
 
 
-def build_docs(con, docs, titles) -> Group:
+def build_docs(con, docs, titles, credits=None) -> Group:
     g = Group("docs", "*")
     for (did, code, category, src_path, glossary, created_at) in docs:
         src_name = ntpath.basename(src_path) if src_path else None
         vals = [_clean(x) for x in (code, did, titles.get(code) or None, category, src_name, glossary, created_at)]
         row = dict(zip(("doc_code", "local_id", "title", "category", "src_name", "glossary", "created_at_local"), vals))
+        cr = (credits or {}).get(code)   # WITNESS_RELEASE_2026_12_11: a witness's credit (C32); no other row changes
+        if cr:
+            row["credit"] = {k: _clean(v) for k, v in cr.items() if not k.startswith("_")}
         g.add(code, vals, row)
     return g
 
@@ -912,6 +1222,107 @@ class Run:
         self.held = []
         self.hold_docs = False
         self.expected = {}       # (table, group) -> (count, digest), or None for "absent"
+        self.witness_lines = []  # WITNESS_RELEASE_2026_12_11: what the plan says of each witness
+        self.waiting = set()     # WITNESS_RELEASE_2026_12_11: witnesses not on the site that wait for C32
+        self.kept_docs = []      # WITNESS_RELEASE_2026_12_11: held witnesses the site has, not live here (their rows)
+        self.keep = set()        # WITNESS_RELEASE_2026_12_11: witnesses the site keeps as they are (nothing sent, retired)
+        self._site_docs = None   # WITNESS_RELEASE_2026_12_11: the site's docs rows {code: row_hash}, asked once if needed
+
+    def plan_witnesses(self, remote: dict, docs, only_docs=None):
+        """WITNESS_RELEASE_2026_12_11: -> (credits {code: credit} of the witnesses sent now, keep {codes the site keeps as
+        they are}); fills self.waiting and self.witness_lines (the scan's advice too). Never withdraws a scan: the
+        command is printed only for the owner's confirmed "adopt" of this witness (data/witness_confirmed.jsonl, the
+        latest line of the scan) when the scan is live. A released witness the site has is never retired for its credit
+        or its licence: when either fails it is kept there as it is (a HELD: line), as before C32."""
+        feats = remote.get("_features") if isinstance(remote.get("_features"), dict) else {}
+        credit_ok = bool(feats.get(CREDIT_FEATURE))
+        codes = [r[0] for r in self.con.execute("SELECT code FROM docs")]
+        plan = witness_plan(codes)
+        live = {d[1] for d in docs}
+        on_site = {g for t in PER_DOC_TABLES for g in remote.get(t, {})}
+        rows = {r[1]: r for r in all_doc_rows(self.con)}
+        credits, keep, local = {}, set(), 0
+        for code, p in sorted(plan.items()):
+            if only_docs and code not in only_docs:
+                continue
+            if code not in live:
+                if p["send"]:
+                    continue   # retired here
+                if p.get("hold") and code in rows and (code in on_site or code in self.site_docs(remote)):
+                    keep.add(code)   # released, its licence or credit fails now: what the site has stays
+                    self.kept_docs.append(rows[code])
+                    self.held.append("%s kept as it is on the site: %s" % (code, p["why"]))
+                    continue
+                if p["why"].startswith("local only") and code not in on_site:
+                    local += 1
+                else:
+                    self.witness_lines.append("%s: not sent%s: %s" % (
+                        code, " (a full run retires it on the site)" if code in on_site else "", p["why"]))
+                continue
+            cr = p["credit"]
+            what = "%s; %s; %s" % (cr.get("licence"), cr.get("source"), cr.get("credit"))
+            if credit_ok:
+                credits[code] = cr
+                self.witness_lines.append("%s: %s with its credit (%s; from %s)" % (
+                    code, "sent" if self.apply else "to send", what, cr.get("_basis")))
+            elif code in on_site or code in self.site_docs(remote):
+                keep.add(code)
+                self.witness_lines.append("%s: the site keeps its copy as it is (nothing sent or retired) until it can "
+                                          "show the credit (%s): paste docs/cloud/C32_WITNESS_CREDIT.sql" % (code, what))
+            else:
+                self.waiting.add(code)
+                self.witness_lines.append("%s: released and licensed (%s) but not sent: the site cannot show its credit "
+                                          "yet; paste docs/cloud/C32_WITNESS_CREDIT.sql, then run again" % (code, what))
+            scan, c = p["of"], p["confirmed"]
+            key, mine = c.get("key") or "", c.get("witness") == code
+            if not scan or scan not in codes:
+                self.witness_lines.append("%s: the only copy (no scan here): it goes as it is" % code)
+            elif key == "adopt" and mine and scan in live:
+                self.witness_lines.append(
+                    "%s: you confirmed it for its scan %s (%s); the scan stays on the site. Once you have read the "
+                    "witness there, take the scan off: python scripts\\repair_text.py --doc %s --withdraw \"its e-text "
+                    "witness %s was adopted (confirmed %s)\"" % (
+                        code, scan, c.get("at") or "data/witness_confirmed.jsonl", scan, code,
+                        (c.get("at") or "")[:10] or "on the desk"))
+            elif key == "adopt" and mine:
+                self.witness_lines.append("%s: you confirmed it for its scan %s, which is not on the site: nothing to "
+                                          "withdraw" % (code, scan))
+            elif key == "scan" and c.get("witness") in ("", code):
+                self.witness_lines.append("%s: you confirmed that its scan %s stays the base: both stay on the site"
+                                          % (code, scan))
+            else:
+                self.witness_lines.append("%s: not confirmed: compare and confirm on /witness-first (python "
+                                          "scripts\\witness_first.py --doc %s); nothing is withdrawn" % (code, scan))
+        if local:
+            self.witness_lines.append("%d other witness(es) stay local: the register says witness (repair_text.py "
+                                      "--doc <witness> --release, once translated)" % local)
+        self.keep = set(keep)
+        return credits, keep
+
+    def site_docs(self, remote: dict) -> dict:
+        """WITNESS_RELEASE_2026_12_11: {code: row_hash} of the site's docs rows, asked once a run and only when a
+        witness's place there matters."""
+        if self._site_docs is None:
+            self._site_docs = dict(self.sink.keys("docs", "*")) if (remote.get("docs") or {}).get("*") else {}
+        return self._site_docs
+
+    def as_the_site_has(self, g, keep) -> "Group":
+        """WITNESS_RELEASE_2026_12_11: the docs rows of the witnesses kept as they are take the site's own hash, so
+        nothing of them is sent; one the site has no row of is left out (and so not sent either)."""
+        if not keep:
+            return g
+        there = self._site_docs if self._site_docs is not None else dict(self.sink.keys("docs", "*"))
+        self._site_docs = there
+        for code in keep:
+            if code not in g.rows:
+                continue
+            if code in there:
+                g.hashes[code] = there[code]
+                g.rows[code]["row_hash"] = there[code]
+            else:
+                g.rows.pop(code)
+                g.hashes.pop(code)
+        return g
 
     def _p(self, msg: str):
         e = int(time.time() - self.t0)
@@ -1036,10 +1447,12 @@ class Run:
         self._p("asking the mirror what it holds (%s) ..." % self.sink.name)
         remote = self.sink.manifest(TABLES)
         check_scheme(remote)
+        credits, keep = self.plan_witnesses(remote, docs, only_docs)   # WITNESS_RELEASE_2026_12_11
+        sel_docs = [d for d in sel_docs if d[1] not in self.waiting] + self.kept_docs
         held_rows = sum(int(v[0]) for t in TABLES for v in remote.get(t, {}).values())
         self._p("mirror holds %d rows; %d live documents here; %s"
                 % (held_rows, len(sel_docs), "sending changes" if self.apply else "plan only, nothing is sent"))
-        live = {d[1] for d in docs}
+        live = {d[1] for d in docs} | set(self.keep)   # WITNESS_RELEASE_2026_12_11: never retired for a credit
         gone_docs = [] if partial else sorted(
             {g for t in PER_DOC_TABLES if t in tables for g in remote.get(t, {}) if g not in live})
         n_remote_docs = int((remote.get("docs", {}).get("*") or [0, ""])[0])
@@ -1053,7 +1466,7 @@ class Run:
         titles = load_titles()
         try:
             if "docs" in tables:
-                self.diff_group(build_docs(self.con, sel_docs, titles), remote,
+                self.diff_group(self.as_the_site_has(build_docs(self.con, sel_docs, titles, credits), keep), remote,
                                 retire=not partial and not self.hold_docs)
             ent_ok = set()
             if "entities" in tables or "mentions" in tables:
@@ -1068,6 +1481,8 @@ class Run:
                     if doc[1] in in_repair:
                         self.held.append("%s: in repair (data/source_verdicts.jsonl): not compared or sent; the site "
                                          "keeps its last version until repair_text.py --release" % doc[1])
+                        continue
+                    if doc[1] in keep:   # WITNESS_RELEASE_2026_12_11: the site keeps its copy until it shows credits
                         continue
                     groups = build_doc_groups(self.con, doc, set(per_doc), ent_ok)
                     for t in per_doc:
@@ -1101,7 +1516,7 @@ class Run:
         summary = {"run_id": self.run_id, "sink": self.sink.name, "apply": self.apply, "stopped": stopped,
                    "error": error, "seconds": round(time.time() - t0, 1), "bytes": self.bytes_total,
                    "tables": {t: s for t, s in self.stats.items() if t in tables}, "held": self.held,
-                   "verified": verified}
+                   "verified": verified, "witnesses": self.witness_lines}   # WITNESS_RELEASE_2026_12_11
         if self.apply:
             try:
                 self.sink.run(self.run_id, {"summary": {"stopped": stopped, "bytes": self.bytes_total,
@@ -1189,6 +1604,8 @@ def print_summary(s: dict, out=print):
         out("  coerced (a value that did not fit its column was sent as empty): %s" % coerced)
     for h in s["held"]:
         out("  HELD: " + h)
+    for w in s.get("witnesses") or []:   # WITNESS_RELEASE_2026_12_11
+        out("  WITNESS: " + w)
     if s["verified"] and s["verified"].get("error"):
         out("  verify: COULD NOT RUN (%s). The rows above were sent; run --status, then run again."
             % s["verified"]["error"])

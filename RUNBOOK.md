@@ -3154,3 +3154,46 @@ docs\ASKS_2026-10-22.md, section 42; the plan in docs\GRETIL_FIRST_2026-12-11.md
    ones you accept to `python scripts\vamsa_findings.py --approve` and the others to `--drop` (comma-separated, as
    solar:2,solar:3); `--report` (0 proposed); `python scripts\index_sync.py --dynasty-works every --apply`.
 4. The plan's four decisions (docs\GRETIL_FIRST_2026-12-11.md, the last section).
+
+## 11 Dec, late: the e-text first; your four decisions (GRETIL_FIRST_P0, WITNESS_FIRST, WITNESS_BATCH, WITNESS_RELEASE, DOCS131_2026_12_11)
+
+docs\ASKS_2026-10-22.md, section 43; docs\GRETIL_FIRST_2026-12-11.md; docs\FRONTEND_ONE_2026-12-11.md. In this order:
+
+1. From the repository's folder, with no desk job running:
+   `python scripts\patch_gretil_first_p0_2026_12_11.py --check`, then without;
+   `python scripts\patch_witness_first_page_2026_12_11.py --check`, then without;
+   `python scripts\patch_witness_batch_2026_12_11.py --check`, then without;
+   `python scripts\patch_witness_release_2026_12_11.py --check`, then without;
+   `python scripts\patch_docs131_2026_12_11.py --check`, then without;
+   `python -m unittest tests.test_gretil_first_p0_2026_12_11 tests.test_witness_first_2026_12_11
+   tests.test_source_pick_2026_11_13 tests.test_witness_batch_2026_12_11 tests.test_witness_release_2026_12_11
+   tests.test_scholar_mirror_2026_10_18 tests.test_etext_witness_2026_10_11 tests.test_docs131_2026_12_11
+   tests.test_docs130_2026_12_11`;
+   release.ps1 with COMMIT_MSG_gretilfirst_20261211.txt (the dry run, then -Apply once); restart the dashboard.
+2. Measure (free): `python scripts\witness_first.py`; open http://127.0.0.1:5057/witness-first.
+3. Decide, text by text, on the page (or here). The two the words rule adopts, and Narasimha (3.3%, just over):
+   `python scripts\witness_first.py --doc smriti_18yama_smriti --show 20`, then
+   `python scripts\witness_first.py --confirm smriti_18yama_smriti --as adopt`; the same for smriti_13parashara_smriti
+   and, if it reads well to you, upapurana_narasimha_purana. The Satapatha Madhyandina, a text of its own:
+   `python scripts\witness_first.py --confirm satapatha_madhyandina__w_gretil --as adopt`. A scan whose vision repair
+   should go on as before (the rounds now leave witnessed scans out): `python scripts\witness_first.py --confirm
+   markandeya_purana --as scan` (the same for any other whose verdict is "the scan stays the base").
+4. The credit (free): `python scripts\claude_engine.py --credit`; the plan: `python scripts\witness_batch.py
+   --all-adopted`.
+5. A trial (about $0.20): `python scripts\db_backup.py "data\context.db" "D:\backups\context_pre_witnessbatch_20261212.db"`;
+   `python scripts\witness_batch.py --doc smriti_13parashara_smriti__w_gretil --limit 50 --submit --usd 1 --yes`;
+   `python scripts\witness_batch.py --status` until it has ended (most batches end within an hour), then
+   `python scripts\witness_batch.py --collect --yes`; read the 50 in the Library; `--status` shows the cache's hits.
+6. If the trial reads well: `python scripts\witness_batch.py --all-adopted --submit --usd 60 --yes` (what you
+   confirmed "adopt": with Yama, Parashara, Narasimha and the Satapatha about $47, at most about $55), then
+   `python scripts\witness_batch.py --collect --yes` when it has ended. The Rgveda (GRETIL's padapatha) as a text of
+   its own, if you want it: `python scripts\witness_batch.py --doc 476948-Rgveda-samhita_Vol-ii__w_gretil
+   --force-undecided --submit --usd 50 --yes`. The last submission by 6 Jan 2027.
+7. The site: paste docs\cloud\C32_WITNESS_CREDIT.sql in the Lovable Cloud SQL editor, block 1, then block 2,
+   then block 3 (one block a paste); in D:\srangam-42267: `git apply --check
+   "D:\Sanksrit Automatons\sanskrit-automatonv2\handover\srangam_witness_credit_2026_12_11.diff"`, then without
+   --check; `npm test -- text-credit` (if Node is installed); commit and push; Publish in Lovable (never "Fix" or "Fix all").
+8. The release (free): `python scripts\repair_text.py --doc Astadhyayi__w_gretil --release`, the same for
+   smriti_17gautama_smriti__w_gretil and smriti_14manu_smriti_seg__w_gretil (gandharva_veda_natya_shastra__w_gretil
+   after your decision); `python scripts\corpus_sync.py` (read its WITNESS: lines), then `python scripts\corpus_sync.py
+   --apply --max-mb 50` until it sends nothing; C32's block 3.
