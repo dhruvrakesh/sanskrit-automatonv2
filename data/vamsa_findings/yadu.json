@@ -363,5 +363,206 @@
    "status": "dropped",
    "reviewed_at": "2026-11-19T15:18:23"
   }
- ]
+ ],
+ "gens": [
+  {
+   "gen": 0,
+   "name": "Yadu",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 273.22",
+    "brahma": "BrP 12.24",
+    "garuda1": "GarP 1,139.19",
+    "vip4": "ViP 4,10.8",
+    "vipc4": "ViPc 4,10.6"
+   }
+  },
+  {
+   "gen": 1,
+   "name": "Sahasrajit",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.23.20",
+    "bndp2": "BndP 2,69.2",
+    "garuda1": "GarP 1,139.20",
+    "kurma1": "KurmP 1,21.11",
+    "linga1": "LiP 1,68.2",
+    "matsya": "MatsP 43.6",
+    "vip4": "ViP 4,11.5",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 2,
+   "name": "Śatajit",
+   "status": "most",
+   "refs": {
+    "agni": "AgP 274.1",
+    "bhp9": "BhP 9.23.21",
+    "bndp2": "BndP 2,69.3",
+    "brahma": "BrP 13.153",
+    "garuda1": "GarP 1,139.21",
+    "hv": "HV 23.134",
+    "kurma1": "KurmP 1,21.12",
+    "linga1": "LiP 1,68.3",
+    "matsya": "MatsP 43.7",
+    "vip4": "ViP 4,11.6",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 3,
+   "name": "Haihaya",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 274.2",
+    "bhp9": "BhP 9.23.21",
+    "bndp2": "BndP 2,69.3",
+    "brahma": "BrP 13.154",
+    "garuda1": "GarP 1,139.21",
+    "kurma1": "KurmP 1,21.12",
+    "linga1": "LiP 1,68.3",
+    "matsya": "MatsP 43.8",
+    "vip4": "ViP 4,11.7",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 4,
+   "name": "Dharma",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,139.21",
+    "kurma1": "KurmP 1,21.13",
+    "linga1": "LiP 1,68.4",
+    "vip4": "ViP 4,11.8",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 5,
+   "name": "Dharmanetra",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 274.2",
+    "bndp2": "BndP 2,69.4",
+    "brahma": "BrP 13.155",
+    "garuda1": "GarP 1,139.22",
+    "kurma1": "KurmP 1,21.14",
+    "linga1": "LiP 1,68.5",
+    "matsya": "MatsP 43.9",
+    "vip4": "ViP 4,11.8",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 6,
+   "name": "Kunti",
+   "status": "most",
+   "refs": {
+    "bndp2": "BndP 2,69.5",
+    "brahma": "BrP 13.156",
+    "garuda1": "GarP 1,139.22",
+    "kurma1": "KurmP 1,21.14",
+    "linga1": "LiP 1,68.5",
+    "matsya": "MatsP 43.9",
+    "vip4": "ViP 4,11.8",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 7,
+   "name": "Sāhaṃjit",
+   "status": "differ",
+   "refs": {
+    "agni": "AgP 274.2",
+    "brahma": "BrP 13.156",
+    "garuda1": "GarP 1,139.22",
+    "hv": "HV 23.135",
+    "linga1": "LiP 1,68.5",
+    "matsya": "MatsP 43.9",
+    "vip4": "ViP 4,11.8",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 8,
+   "name": "Mahiṣmat",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 274.3",
+    "garuda1": "GarP 1,139.22",
+    "linga1": "LiP 1,68.6",
+    "matsya": "MatsP 43.10",
+    "vip4": "ViP 4,11.9",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 9,
+   "name": "Bhadraśreṇya",
+   "status": "most",
+   "refs": {
+    "agni": "AgP 274.3",
+    "linga1": "LiP 1,68.6",
+    "matsya": "MatsP 43.10",
+    "vip4": "ViP 4,11.10",
+    "vipc4": "ViPc 4,11.4"
+   }
+  },
+  {
+   "gen": 10,
+   "name": "Durdama",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 274.3",
+    "linga1": "LiP 1,68.7",
+    "matsya": "MatsP 43.11",
+    "vip4": "ViP 4,11.10",
+    "vipc4": "ViPc 4,11.4"
+   }
+  },
+  {
+   "gen": 11,
+   "name": "Dhanaka",
+   "status": "most",
+   "refs": {
+    "agni": "AgP 274.3",
+    "linga1": "LiP 1,68.7",
+    "matsya": "MatsP 43.12",
+    "vip4": "ViP 4,11.10",
+    "vipc4": "ViPc 4,11.4"
+   }
+  },
+  {
+   "gen": 12,
+   "name": "Kṛtavīrya",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 274.4",
+    "linga1": "LiP 1,68.8",
+    "matsya": "MatsP 43.12",
+    "vip4": "ViP 4,11.10",
+    "vipc4": "ViPc 4,11.4"
+   }
+  },
+  {
+   "gen": 13,
+   "name": "Arjuna",
+   "status": "differ",
+   "refs": {
+    "agni": "AgP 274.4",
+    "bndp2": "BndP 2,69.5",
+    "hv": "HV 23.135",
+    "linga1": "LiP 1,68.9",
+    "matsya": "MatsP 43.13",
+    "vipc4": "ViPc 4,11.4"
+   }
+  }
+ ],
+ "aligned_at": "2026-11-17T23:34:37",
+ "pinned": {
+  "at": "2026-12-11T14:14:11",
+  "by": "the alignment before the reading"
+ }
 }

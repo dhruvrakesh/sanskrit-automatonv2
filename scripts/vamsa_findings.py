@@ -43,7 +43,17 @@ import argparse, collections, datetime, hashlib, json, os, re, sqlite3, sys, tim
 from pathlib import Path
 
 MARK = "VAMSA_FINDINGS_2026_11_19"
-PROMPT_VERSION = "vamsa-findings-v2"   # VAMSA_FINDINGS_V2_2026_11_19: the texts' titles, their second names, three rules
+PIN = "VAMSA_FINDINGS_PIN_2026_12_11"   # a reading keeps the generations it was read against (index_sync holds the rest)
+PROMPT_VERSION = "vamsa-findings-v3"   # v2 (VAMSA_FINDINGS_V2_2026_11_19): the texts' titles, their second names, three
+# rules. VAMSA_FINDINGS_V3_2026_12_11: v3 adds one rule (write for a reader: no pack, ids or alignment in the words). A reading
+# of v2 stays read: it is read again only when asked (--again), never by a plain --yes
+DONE_VERSIONS = ("vamsa-findings-v2", PROMPT_VERSION)
+# VAMSA_FINDINGS_V3_2026_12_11: the desk's own words, which a reader of the site does not know; shown as a warning
+DESK_WORDS = ((r"\bpacks?\b", "the pack"), (r"\bslots?\b", "a slot"), (r"\b(?:the )?desk\b", "the desk"),
+              (r"\balign(?:ment|ed|s)?\b", "the alignment"), (r"\bby machine\b|\bmachine[- ]tied\b", "a tie by machine"),
+              (r"\b(?:g|v|pi|r|l|a):[0-9a-z]", "an id in the words"),
+              (r"\bgenerations? (?:no\.? )?\d", "a generation's number (the numbers change when the texts are aligned "
+                                                 "again; name the king)"))
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 MODEL = "claude-sonnet-5-5"
@@ -94,6 +104,8 @@ paraphrase him (at most a few words in quotation marks). State no date, place or
 Name a text only by the title the pack gives it, and only when you cite at least one of its verses. The pack holds some
 of each scholar's claims, not all: never say that a scholar "only" or "never" says something. Where a text says that a
 king is also called by another name (a:WORK:REF), the two names are one person: that is not a difference between texts.
+Write for a reader who has never seen this pack: do not speak of the pack, its ids, its alignment or the desk, and do
+not number the generations in your words; name the kings, and let the citations carry the ids.
 
 Reply with JSON only, no prose before or after:
 {"findings": [{"kind": "agreement", "text": "...", "cites": ["g:3", "v:hv:HV 23.107", "r:phai1923:19:5"]}]}"""
@@ -170,6 +182,15 @@ def load_inputs(db: str, kin_db: str, claims_db: str, vamsa_read_dir: str, immut
 
 
 # --------------------------------------------------------------------------------------------- the pack
+def gens_of(v: dict) -> list:
+    """VAMSA_FINDINGS_PIN_2026_12_11: the generations a reading is read against, [{"gen", "name", "status", "refs":
+    {work: verse}}], kept with it. When the alignment changes (vamsa_align.py), index_sync.py holds back a finding whose
+    generation (g:N) or verse (v:) stands elsewhere now, until the dynasty is read again; the rest go as before."""
+    return [{"gen": g.get("gen"), "name": g.get("name") or "", "status": g.get("status") or "",
+             "refs": {w: c.get("ref") for w, c in sorted((g.get("cells") or {}).items()) if c.get("ref")}}
+            for g in v.get("rows") or []]
+
+
 def entity_of_person(person: str, entity_of: dict):
     src, _c, e = (person or "").partition(":")
     return entity_of.get((src, int(e))) if e.lstrip("-").isdigit() else None
@@ -184,13 +205,14 @@ def pack_of(v: dict, inp: dict) -> dict:
         (", son of %s" % v["father"]) if v.get("father") else "", v.get("vamsa") or "-", len(v.get("works") or []),
         ", ".join(v.get("works") or []))
     c = v.get("counts") or {}
-    lines += [head, "The texts on its generations (the desk's alignment): %d agree, %d mostly agree, %d differ, %d told by "
+    lines += [head, "The texts on its generations: %d agree, %d mostly agree, %d differ, %d told by "
               "one text only." % tuple(int(c.get(k) or 0) for k in ("agree", "most", "differ", "one")), "",
               "GENERATIONS"]
     ents = []
     for gen in v.get("rows") or []:
         gid = "g:%s" % gen.get("gen")
-        ids[gid] = {"kind": "text"}
+        ids[gid] = {"kind": "text", "works": sorted(w for w, c in (gen.get("cells") or {}).items()
+                                                    if c.get("ref"))}   # VAMSA_FINDINGS_V3_2026_12_11
         pi = gen.get("pui") or {}
         pi_txt = ""
         if pi.get("person"):
@@ -258,7 +280,8 @@ def pack_of(v: dict, inp: dict) -> dict:
     text = "\n".join(lines)
     return {"key": v["key"], "text": text, "ids": ids,
             "counts": {"generations": len(v.get("rows") or []), "raychaudhuri": len(rk), "law": len(lk),
-                       "chars": len(text)}}
+                       "chars": len(text)},
+            "gens": gens_of(v), "aligned_at": v.get("aligned_at") or ""}   # VAMSA_FINDINGS_PIN_2026_12_11
 
 
 def estimate(chars: int, model: str = MODEL) -> float:
@@ -345,16 +368,26 @@ def withhold(rec: dict) -> dict:
     return rec
 
 
-def warnings(f: dict) -> list:
+def warnings(f: dict, ids=None) -> list:
     """VAMSA_FINDINGS_V2_2026_11_19: what a person should look at before approving: a text the finding names whose
-    verses it does not cite. Shown, never a refusal (a god Agni or Brahma is not the Purana of that name)."""
+    verses it does not cite. Shown, never a refusal (a god Agni or Brahma is not the Purana of that name).
+    VAMSA_FINDINGS_V3_2026_12_11: a generation cited (g:N) cites the verses of every text that has it (the pack's
+    ids say which: "works"); and the desk's own words (the pack, the alignment, an id) are shown too."""
     if not isinstance(f.get("text"), str):
         return []
     t = " ".join(words(f["text"]))
     cited = {c.split(":")[1] for c in (f.get("cites") or []) if isinstance(c, str) and c.startswith(("v:", "a:"))
              and c.count(":") >= 2}
-    return ["names the %s but cites none of its verses" % name for name, rx, works_ in TEXT_NAMES
-            if re.search(rx, t) and not cited & set(works_)]
+    for c in f.get("cites") or []:
+        if isinstance(c, str) and c.startswith("g:"):
+            cited |= set(((ids or {}).get(c) or {}).get("works") or ())
+    out = ["names the %s but cites none of its verses" % name for name, rx, works_ in TEXT_NAMES
+           if re.search(rx, t) and not cited & set(works_)]
+    low = f["text"].lower()
+    said = [what for rx, what in DESK_WORDS if re.search(rx, low)]
+    if said:
+        out.append("speaks of the desk (%s): a reader has not seen it" % ", ".join(said))
+    return out
 
 
 def checked(raw: list, ids: dict, law_grams: set, before=None) -> list:
@@ -364,7 +397,7 @@ def checked(raw: list, ids: dict, law_grams: set, before=None) -> list:
     for n, f in enumerate(raw, 1):
         p = problems(f, ids, law_grams)
         x = {"n": n, "kind": f.get("kind"), "text": (f.get("text") or "").strip(), "cites": f.get("cites") or [],
-             "problems": p, "warnings": warnings(f), "status": "refused" if p else "proposed"}
+             "problems": p, "warnings": warnings(f, ids), "status": "refused" if p else "proposed"}
         b = kept.get(x["text"])
         if b and not p:
             x["status"], x["reviewed_at"] = b["status"], b.get("reviewed_at")
@@ -395,7 +428,7 @@ def store(out_dir, key: str, rec: dict) -> Path:
 
 def done(out_dir, key: str) -> bool:
     d = stored(out_dir, key)
-    return d.get("prompt_version") == PROMPT_VERSION and not d.get("error")
+    return d.get("prompt_version") in DONE_VERSIONS and not d.get("error")   # VAMSA_FINDINGS_V3_2026_12_11
 
 
 def chosen(spec: str, keys: list) -> list:
@@ -477,13 +510,15 @@ def do_run(a, packs: list, law_grams: set, client=None, con=None) -> int:
             rec = {"mark": MARK, "dynasty": p["key"], "prompt_version": PROMPT_VERSION, "model": a.model,
                    "effort": a.effort, "pack": dict(p["counts"], digest=hashlib.md5(p["text"].encode("utf-8")).hexdigest()),
                    "ids": {k: v for k, v in p["ids"].items()},
-                   "at": datetime.datetime.now().isoformat(timespec="seconds")}
+                   "at": datetime.datetime.now().isoformat(timespec="seconds"),
+                   "gens": p.get("gens") or [], "aligned_at": p.get("aligned_at") or ""}   # VAMSA_FINDINGS_PIN_2026_12_11
             t0 = time.time()
             try:
                 msg = client.create(SYSTEM, p["text"], MAX_TOKENS)
             except Exception as e:
                 rec["error"] = "%s: %s" % (type(e).__name__, str(e)[:300])
-                store(a.out, p["key"], rec)
+                if not before:   # VAMSA_FINDINGS_PIN_2026_12_11: a failed call never overwrites a reading with findings
+                    store(a.out, p["key"], rec)
                 print("  [%d/%d] %s: the API did not answer (%s)" % (i, len(todo), p["key"], rec["error"][:120]))
                 break
             cost = CE.meter(con, "vamsa_findings", p["key"], a.model, msg.usage, time.time() - t0, units=1)
@@ -510,6 +545,42 @@ def do_run(a, packs: list, law_grams: set, client=None, con=None) -> int:
     finally:
         if own is not None:
             own.close()
+
+
+def do_pin(a, packs: list) -> int:
+    """VAMSA_FINDINGS_PIN_2026_12_11: once, for the readings made before a reading kept its generations (19 Nov): the
+    generations of today's alignment, only when it is the one they were read against: the pack is the one sent (its
+    digest), or the alignment was made before the reading. Run it before vamsa_align.py writes a new alignment. Free:
+    nothing is sent, and only the readings' files change (a field "gens")."""
+    pinned, kept, refused = [], 0, []
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    for p in packs:
+        d = stored(a.out, p["key"])
+        if not d or d.get("error") or not d.get("findings"):
+            continue
+        if d.get("gens"):
+            kept += 1
+            continue
+        same = (d.get("pack") or {}).get("digest") == hashlib.md5(p["text"].encode("utf-8")).hexdigest()
+        older = bool(p.get("aligned_at") and d.get("at") and p["aligned_at"] < d["at"])
+        if not (same or older):
+            refused.append(p["key"])
+            print("  %-8s not pinned: read %s, the alignment is of %s and the pack differs from the one read"
+                  % (p["key"], d.get("at") or "?", p.get("aligned_at") or "?"))
+            continue
+        d["gens"], d["aligned_at"] = p.get("gens") or [], p.get("aligned_at") or ""
+        d["pinned"] = {"at": now, "by": "the pack's digest" if same else "the alignment before the reading"}
+        store(a.out, p["key"], d)
+        pinned.append(p["key"])
+        print("  %-8s pinned: %d generations (%s)" % (p["key"], len(d["gens"]), d["pinned"]["by"]))
+    if refused:
+        say("%d reading(s) pinned, %d pinned already, %d not: %s (the alignment changed after the reading: read "
+            "them again)" % (len(pinned), kept, len(refused), ", ".join(refused)),
+            "python scripts\\vamsa_findings.py --dynasty %s --again --yes" % ",".join(refused))
+        return 1
+    say("%d reading(s) pinned to the generations they were read against, %d pinned already (free)" % (len(pinned), kept),
+        "python scripts\\vamsa_align.py   (then python scripts\\index_sync.py --dynasty-works every: the plan)")
+    return 0
 
 
 def do_reparse(a, packs: list, law_grams: set) -> int:
@@ -612,6 +683,8 @@ def main(argv=None) -> int:
     ap.add_argument("--show", default="", help="print a dynasty's pack as it would be sent (free)")
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--reparse", action="store_true")
+    ap.add_argument("--pin", action="store_true", help="VAMSA_FINDINGS_PIN_2026_12_11: once, before a new alignment: "
+                                                       "keep with each reading the generations it was read against (free)")
     ap.add_argument("--approve", default="")
     ap.add_argument("--drop", default="")
     ap.add_argument("--db", default=str(ROOT / "data" / "context.db"))
@@ -664,6 +737,8 @@ def main(argv=None) -> int:
             % (", ".join(p["key"] for p in packs), sum(p["counts"]["chars"] for p in packs)),
             "python scripts\\vamsa_findings.py --dynasty %s --yes" % packs[0]["key"] if packs else "")
         return 0
+    if a.pin:   # VAMSA_FINDINGS_PIN_2026_12_11
+        return do_pin(a, packs)
     law_grams = grams(law_pages(a.claims_db, a.immutable))
     if a.reparse:
         return do_reparse(a, packs, law_grams)

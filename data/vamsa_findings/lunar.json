@@ -320,5 +320,128 @@
    "status": "dropped",
    "reviewed_at": "2026-11-19T15:18:23"
   }
- ]
+ ],
+ "gens": [
+  {
+   "gen": 0,
+   "name": "Purūravas",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,138.4",
+    "matsya": "MatsP 24.9"
+   }
+  },
+  {
+   "gen": 1,
+   "name": "Āyu",
+   "status": "most",
+   "refs": {
+    "bhp9": "BhP 9.17.1",
+    "garuda1": "GarP 1,139.3",
+    "kurma1": "KurmP 1,21.1",
+    "matsya": "MatsP 24.32"
+   }
+  },
+  {
+   "gen": 2,
+   "name": "Nahuṣa",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.17.1",
+    "garuda1": "GarP 1,139.8",
+    "kurma1": "KurmP 1,21.3",
+    "matsya": "MatsP 24.34"
+   }
+  },
+  {
+   "gen": 3,
+   "name": "Yayāti",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.18.1",
+    "garuda1": "GarP 1,139.19",
+    "kurma1": "KurmP 1,21.4",
+    "matsya": "MatsP 24.55"
+   }
+  },
+  {
+   "gen": 4,
+   "name": "Yadu",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.18.38",
+    "garuda1": "GarP 1,139.19",
+    "matsya": "MatsP 24.53"
+   }
+  },
+  {
+   "gen": 5,
+   "name": "Sahasrajit",
+   "status": "one",
+   "refs": {
+    "garuda1": "GarP 1,139.20"
+   }
+  },
+  {
+   "gen": 6,
+   "name": "Śatajit",
+   "status": "one",
+   "refs": {
+    "garuda1": "GarP 1,139.21"
+   }
+  },
+  {
+   "gen": 7,
+   "name": "Haihaya",
+   "status": "one",
+   "refs": {
+    "garuda1": "GarP 1,139.21"
+   }
+  },
+  {
+   "gen": 8,
+   "name": "Dharma",
+   "status": "one",
+   "refs": {
+    "garuda1": "GarP 1,139.21"
+   }
+  },
+  {
+   "gen": 9,
+   "name": "Dharmanetra",
+   "status": "one",
+   "refs": {
+    "garuda1": "GarP 1,139.22"
+   }
+  },
+  {
+   "gen": 10,
+   "name": "Kunti",
+   "status": "one",
+   "refs": {
+    "garuda1": "GarP 1,139.22"
+   }
+  },
+  {
+   "gen": 11,
+   "name": "Sāhañji",
+   "status": "one",
+   "refs": {
+    "garuda1": "GarP 1,139.22"
+   }
+  },
+  {
+   "gen": 12,
+   "name": "Mahiṣmān",
+   "status": "one",
+   "refs": {
+    "garuda1": "GarP 1,139.22"
+   }
+  }
+ ],
+ "aligned_at": "2026-11-17T23:34:37",
+ "pinned": {
+  "at": "2026-12-11T14:14:11",
+  "by": "the alignment before the reading"
+ }
 }

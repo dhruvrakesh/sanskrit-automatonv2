@@ -749,5 +749,299 @@
    "status": "dropped",
    "reviewed_at": "2026-11-19T15:18:23"
   }
- ]
+ ],
+ "gens": [
+  {
+   "gen": 0,
+   "name": "Pūru",
+   "status": "agree",
+   "refs": {
+    "brahma": "BrP 12.36"
+   }
+  },
+  {
+   "gen": 1,
+   "name": "Janamejaya",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 277.1",
+    "bhp9": "BhP 9.20.2",
+    "matsya": "MatsP 49.1",
+    "mbh1": "MBh 1,90.11",
+    "vip4": "ViP 4,19.1",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 2,
+   "name": "Pracinvān",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 277.1",
+    "bhp9": "BhP 9.20.2",
+    "mbh1": "MBh 1,90.12",
+    "vip4": "ViP 4,19.1",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 3,
+   "name": "Pravīra",
+   "status": "most",
+   "refs": {
+    "bhp9": "BhP 9.20.2",
+    "brahma": "BrP 13.3",
+    "hv": "HV 23.4",
+    "matsya": "MatsP 49.1",
+    "vip4": "ViP 4,19.1",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 4,
+   "name": "Manasyu",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 277.1",
+    "bhp9": "BhP 9.20.2",
+    "brahma": "BrP 13.3",
+    "hv": "HV 23.4",
+    "matsya": "MatsP 49.2",
+    "vip4": "ViP 4,19.1",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 5,
+   "name": "Abhayada",
+   "status": "agree",
+   "refs": {
+    "brahma": "BrP 13.3",
+    "hv": "HV 23.4",
+    "vip4": "ViP 4,19.1",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 6,
+   "name": "Sudhanvan",
+   "status": "agree",
+   "refs": {
+    "brahma": "BrP 13.4",
+    "hv": "HV 23.5"
+   }
+  },
+  {
+   "gen": 7,
+   "name": "Suhotra",
+   "status": "differ",
+   "refs": {
+    "hv": "HV 23.110",
+    "mbh1": "MBh 1,90.13"
+   }
+  },
+  {
+   "gen": 8,
+   "name": "Bṛhat",
+   "status": "differ",
+   "refs": {
+    "brahma": "BrP 13.4",
+    "hv": "HV 23.73",
+    "mbh1": "MBh 1,90.14"
+   }
+  },
+  {
+   "gen": 9,
+   "name": "Ajamīḍha",
+   "status": "differ",
+   "refs": {
+    "brahma": "BrP 13.5",
+    "hv": "HV 23.73",
+    "mbh1": "MBh 1,90.15"
+   }
+  },
+  {
+   "gen": 10,
+   "name": "Ṛkṣa",
+   "status": "differ",
+   "refs": {
+    "brahma": "BrP 13.14",
+    "hv": "HV 23.106",
+    "mbh1": "MBh 1,90.16"
+   }
+  },
+  {
+   "gen": 11,
+   "name": "Saṃvaraṇa",
+   "status": "differ",
+   "refs": {
+    "brahma": "BrP 13.15",
+    "hv": "HV 23.107",
+    "mbh1": "MBh 1,90.17"
+   }
+  },
+  {
+   "gen": 12,
+   "name": "Kuru",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.20.2",
+    "brahma": "BrP 13.16",
+    "hv": "HV 23.107",
+    "matsya": "MatsP 49.2",
+    "mbh1": "MBh 1,90.18"
+   }
+  },
+  {
+   "gen": 13,
+   "name": "Sudyu",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.20.3",
+    "brahma": "BrP 13.16",
+    "hv": "HV 23.109",
+    "matsya": "MatsP 49.3",
+    "mbh1": "MBh 1,90.19",
+    "vip4": "ViP 4,19.1",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 14,
+   "name": "Bahugava",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.20.3",
+    "brahma": "BrP 13.17",
+    "hv": "HV 23.110",
+    "matsya": "MatsP 49.3",
+    "mbh1": "MBh 1,90.20",
+    "vip4": "ViP 4,19.1",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 15,
+   "name": "Saṃyāti",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.20.3",
+    "hv": "HV 23.111",
+    "matsya": "MatsP 49.3",
+    "mbh1": "MBh 1,90.21",
+    "vip4": "ViP 4,19.1",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 16,
+   "name": "Ahaṃyāti",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.20.3",
+    "hv": "HV 23.111",
+    "matsya": "MatsP 49.4",
+    "mbh1": "MBh 1,90.22",
+    "vip4": "ViP 4,19.1",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 17,
+   "name": "Raudrāśva",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.20.3",
+    "hv": "HV 23.112",
+    "matsya": "MatsP 49.4",
+    "mbh1": "MBh 1,90.23",
+    "vip4": "ViP 4,19.1",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 18,
+   "name": "Ṛteyu",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.20.4",
+    "hv": "HV 23.114",
+    "matsya": "MatsP 49.4",
+    "vip4": "ViP 4,19.2",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 19,
+   "name": "Rantināra",
+   "status": "most",
+   "refs": {
+    "bhp9": "BhP 9.20.6",
+    "hv": "HV 23.114",
+    "matsya": "MatsP 49.7",
+    "mbh1": "MBh 1,90.24",
+    "vip4": "ViP 4,19.3",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 20,
+   "name": "Apratiratha",
+   "status": "most",
+   "refs": {
+    "hv": "HV 23.114",
+    "vip4": "ViP 4,19.4",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 21,
+   "name": "Vicitravīrya",
+   "status": "differ",
+   "refs": {
+    "hv": "HV 23.119",
+    "vip4": "ViP 4,19.8",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 22,
+   "name": "Duṣyanta",
+   "status": "most",
+   "refs": {
+    "hv": "HV 23.120",
+    "vip4": "ViP 4,19.9",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 23,
+   "name": "Bharata",
+   "status": "differ",
+   "refs": {
+    "agni": "AgP 277.1",
+    "brahma": "BrP 13.17",
+    "hv": "HV 23.121",
+    "vip4": "ViP 4,19.10",
+    "vipc4": "ViPc 4,19.1"
+   }
+  },
+  {
+   "gen": 24,
+   "name": "Saubhadra",
+   "status": "differ",
+   "refs": {
+    "agni": "AgP 277.2",
+    "brahma": "BrP 13.18",
+    "hv": "HV 23.121",
+    "matsya": "MatsP 49.8",
+    "vipc4": "ViPc 4,19.3"
+   }
+  }
+ ],
+ "aligned_at": "2026-11-17T23:34:37",
+ "pinned": {
+  "at": "2026-12-11T14:14:11",
+  "by": "the alignment before the reading"
+ }
 }

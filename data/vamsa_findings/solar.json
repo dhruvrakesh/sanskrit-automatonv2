@@ -541,5 +541,178 @@
    "status": "dropped",
    "reviewed_at": "2026-11-19T15:18:23"
   }
- ]
+ ],
+ "gens": [
+  {
+   "gen": 0,
+   "name": "Ikṣvāku",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.6.4",
+    "kurma1": "KurmP 1,19.4",
+    "linga1": "LiP 1,65.17",
+    "ram1": "R 1,69.18",
+    "ram2": "R 2,102.5",
+    "vip4": "ViP 4,1.7",
+    "vipc4": "ViPc 4,1.8"
+   }
+  },
+  {
+   "gen": 1,
+   "name": "Kukṣi",
+   "status": "one",
+   "refs": {
+    "ram2": "R 2,102.7"
+   }
+  },
+  {
+   "gen": 2,
+   "name": "Vikukṣi",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.6.4",
+    "kurma1": "KurmP 1,19.10",
+    "linga1": "LiP 1,65.31",
+    "ram1": "R 1,69.19",
+    "ram2": "R 2,102.7",
+    "vip4": "ViP 4,2.12",
+    "vipc4": "ViPc 4,2.9"
+   }
+  },
+  {
+   "gen": 3,
+   "name": "Purañjaya",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.6.12",
+    "kurma1": "KurmP 1,19.11",
+    "linga1": "LiP 1,65.32",
+    "ram1": "R 1,69.20",
+    "ram2": "R 2,102.8",
+    "vip4": "ViP 4,2.20",
+    "vipc4": "ViPc 4,2.14"
+   }
+  },
+  {
+   "gen": 4,
+   "name": "Anaraṇya",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.6.20",
+    "kurma1": "KurmP 1,19.11",
+    "linga1": "LiP 1,65.32",
+    "ram1": "R 1,69.20",
+    "ram2": "R 2,102.8"
+   }
+  },
+  {
+   "gen": 5,
+   "name": "Pṛthu",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.6.20",
+    "kurma1": "KurmP 1,19.11",
+    "linga1": "LiP 1,65.33",
+    "ram1": "R 1,69.21",
+    "ram2": "R 2,102.10"
+   }
+  },
+  {
+   "gen": 6,
+   "name": "Triśaṅku",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.6.20",
+    "kurma1": "KurmP 1,19.11",
+    "linga1": "LiP 1,65.33",
+    "ram1": "R 1,69.21",
+    "ram2": "R 2,102.10"
+   }
+  },
+  {
+   "gen": 7,
+   "name": "Dhundhumāra",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.6.20",
+    "kurma1": "KurmP 1,19.12",
+    "linga1": "LiP 1,65.33",
+    "ram1": "R 1,69.21",
+    "ram2": "R 2,102.11"
+   }
+  },
+  {
+   "gen": 8,
+   "name": "Yuvanāśva",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.6.20",
+    "kurma1": "KurmP 1,19.12",
+    "linga1": "LiP 1,65.33",
+    "ram1": "R 1,69.22",
+    "ram2": "R 2,102.11"
+   }
+  },
+  {
+   "gen": 9,
+   "name": "Māndhātā",
+   "status": "most",
+   "refs": {
+    "linga1": "LiP 1,65.34",
+    "ram1": "R 1,69.22",
+    "ram2": "R 2,102.12"
+   }
+  },
+  {
+   "gen": 10,
+   "name": "Susaṃdhi",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.6.21",
+    "kurma1": "KurmP 1,19.18",
+    "linga1": "LiP 1,65.34",
+    "ram1": "R 1,69.23",
+    "ram2": "R 2,102.12"
+   }
+  },
+  {
+   "gen": 11,
+   "name": "Bṛhadaśva",
+   "status": "most",
+   "refs": {
+    "bhp9": "BhP 9.6.21",
+    "kurma1": "KurmP 1,19.19",
+    "linga1": "LiP 1,65.35",
+    "ram1": "R 1,69.23",
+    "ram2": "R 2,102.13"
+   }
+  },
+  {
+   "gen": 12,
+   "name": "Bharata",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.6.21",
+    "kurma1": "KurmP 1,19.19",
+    "ram1": "R 1,69.24",
+    "ram2": "R 2,102.13"
+   }
+  },
+  {
+   "gen": 13,
+   "name": "Asita",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.6.23",
+    "linga1": "LiP 1,65.35",
+    "ram1": "R 1,69.24",
+    "ram2": "R 2,102.14"
+   }
+  }
+ ],
+ "aligned_at": "2026-11-17T23:34:37",
+ "pinned": {
+  "at": "2026-12-11T14:14:11",
+  "by": "the alignment before the reading"
+ }
 }

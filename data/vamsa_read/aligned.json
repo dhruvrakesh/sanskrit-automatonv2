@@ -1,6 +1,6 @@
 {
  "mark": "VAMSA_ALIGN_2026_11_17",
- "at": "2026-11-17T23:34:37",
+ "at": "2026-12-11T14:14:26",
  "same": 0.82,
  "dynasties": [
   {
@@ -19,8 +19,8 @@
    ],
    "counts": {
     "agree": 4,
-    "most": 2,
-    "differ": 7,
+    "most": 1,
+    "differ": 8,
     "one": 1,
     "share_agree": 0.308
    },
@@ -86,7 +86,7 @@
      3
     ],
     "linga1 & kurma1": [
-     9,
+     8,
      10
     ],
     "linga1 & vip4": [
@@ -420,7 +420,7 @@
     },
     {
      "gen": 9,
-     "status": "most",
+     "status": "differ",
      "name": "Māndhātā",
      "n": 2,
      "cells": {
@@ -434,10 +434,15 @@
        "ref": "R 1,69.22",
        "words": "yuvanāśvasutaḥ śrīmān māndhātā"
       },
-      "linga1": {
-       "name": "Śābasti",
-       "ref": "LiP 1,65.34",
-       "words": "śābastiś ca mahātejā"
+      "bhp9": {
+       "name": "Śrāvasta",
+       "ref": "BhP 9.6.21",
+       "words": "śrāvastastatsuto"
+      },
+      "kurma1": {
+       "name": "Śrāvasti",
+       "ref": "KurmP 1,19.18",
+       "words": "tasya putro 'bhavad vīraḥ śrāvastiriti"
       }
      }
     },
@@ -458,27 +463,27 @@
        "words": "māndhātus tu sutaḥ śrīmān susaṃdhir"
       },
       "bhp9": {
-       "name": "Śrāvasta",
+       "name": "Bṛhadaśva",
        "ref": "BhP 9.6.21",
-       "words": "śrāvastastatsuto"
+       "words": "bṛhadaśvastu śrāvastiḥ"
       },
       "linga1": {
-       "name": "Vaṃśaka",
+       "name": "Śābasti",
        "ref": "LiP 1,65.34",
-       "words": "vaṃśakastu tato 'bhavat"
+       "words": "śābastiś ca mahātejā"
       },
       "kurma1": {
-       "name": "Śrāvasti",
-       "ref": "KurmP 1,19.18",
-       "words": "tasya putro 'bhavad vīraḥ śrāvastiriti"
+       "name": "Bṛhadaśva",
+       "ref": "KurmP 1,19.19",
+       "words": "tasmācca bṛhadaśvo 'bhūt"
       }
      }
     },
     {
      "gen": 11,
-     "status": "most",
-     "name": "Bṛhadaśva",
-     "n": 3,
+     "status": "differ",
+     "name": "Dhruvasaṃdhi",
+     "n": 2,
      "cells": {
       "ram2": {
        "name": "Dhruvasaṃdhi",
@@ -491,19 +496,19 @@
        "words": "susaṃdher api putrau dvau dhruvasaṃdhiḥ"
       },
       "bhp9": {
-       "name": "Bṛhadaśva",
+       "name": "Kuvalayāśvaka",
        "ref": "BhP 9.6.21",
-       "words": "bṛhadaśvastu śrāvastiḥ"
+       "words": "tataḥ kuvalayāśvakaḥ"
       },
       "linga1": {
-       "name": "Bṛhadaśva",
-       "ref": "LiP 1,65.35",
-       "words": "vaṃśācca bṛhadaśvo 'bhūt"
+       "name": "Vaṃśaka",
+       "ref": "LiP 1,65.34",
+       "words": "vaṃśakastu tato 'bhavat"
       },
       "kurma1": {
-       "name": "Bṛhadaśva",
+       "name": "Kuvalayāśvaka",
        "ref": "KurmP 1,19.19",
-       "words": "tasmācca bṛhadaśvo 'bhūt"
+       "words": "tasmāt kuvalayāśvakaḥ"
       }
      }
     },
@@ -524,20 +529,20 @@
        "words": "dhruvasaṃdhes tu bharato nāma"
       },
       "bhp9": {
-       "name": "Kuvalayāśvaka",
-       "ref": "BhP 9.6.21",
-       "words": "tataḥ kuvalayāśvakaḥ"
+       "name": "Bhadrāśva",
+       "ref": "BhP 9.6.23",
+       "words": "tatsutāste"
       },
-      "kurma1": {
-       "name": "Kuvalayāśvaka",
-       "ref": "KurmP 1,19.19",
-       "words": "tasmāt kuvalayāśvakaḥ"
+      "linga1": {
+       "name": "Bṛhadaśva",
+       "ref": "LiP 1,65.35",
+       "words": "vaṃśācca bṛhadaśvo 'bhūt"
       }
      }
     },
     {
      "gen": 13,
-     "status": "differ",
+     "status": "most",
      "name": "Asita",
      "n": 2,
      "cells": {
@@ -550,11 +555,6 @@
        "name": "Asita",
        "ref": "R 1,69.24",
        "words": "bharatāt tu mahātejā asito nāma jāyata"
-      },
-      "bhp9": {
-       "name": "Bhadrāśva",
-       "ref": "BhP 9.6.23",
-       "words": "tatsutāste"
       },
       "linga1": {
        "name": "Kuvalāśva",
@@ -716,7 +716,7 @@
        "words": "yayātirnāhuṣaścāsīd"
       },
       "kurma1": {
-       "name": "Āyāti",
+       "name": "Yayāti",
        "ref": "KurmP 1,21.4",
        "words": "nahuṣasya tu dāyādāḥ"
       }
@@ -870,11 +870,11 @@
     "hv"
    ],
    "counts": {
-    "agree": 8,
-    "most": 4,
-    "differ": 2,
+    "agree": 7,
+    "most": 6,
+    "differ": 1,
     "one": 0,
-    "share_agree": 0.571
+    "share_agree": 0.5
    },
    "pairs": {
     "linga1 & vipc4": [
@@ -995,7 +995,7 @@
     ],
     "vip4 & bndp2": [
      6,
-     6
+     7
     ],
     "vip4 & kurma1": [
      6,
@@ -1011,7 +1011,7 @@
     ],
     "vip4 & hv": [
      2,
-     3
+     4
     ],
     "agni & garuda1": [
      5,
@@ -1039,7 +1039,7 @@
     ],
     "garuda1 & bndp2": [
      6,
-     6
+     7
     ],
     "garuda1 & kurma1": [
      6,
@@ -1055,7 +1055,7 @@
     ],
     "garuda1 & hv": [
      1,
-     3
+     4
     ],
     "bndp2 & kurma1": [
      5,
@@ -1063,7 +1063,7 @@
     ],
     "bndp2 & brahma": [
      3,
-     5
+     6
     ],
     "bndp2 & bhp9": [
      4,
@@ -1501,6 +1501,11 @@
        "ref": "GarP 1,139.22",
        "words": "kunterbabhūta sāhañjiḥ"
       },
+      "bndp2": {
+       "name": "Saṃkṣeya",
+       "ref": "BndP 2,69.5",
+       "words": "saṃkṣeyastasya cātmajaḥ"
+      },
       "brahma": {
        "name": "Sāhañja",
        "ref": "BrP 13.156",
@@ -1515,7 +1520,7 @@
     },
     {
      "gen": 8,
-     "status": "agree",
+     "status": "most",
      "name": "Mahiṣmat",
      "n": 6,
      "cells": {
@@ -1548,6 +1553,11 @@
        "name": "Mahiṣmān",
        "ref": "GarP 1,139.22",
        "words": "mahiṣmāṃśca tadātmajaḥ"
+      },
+      "hv": {
+       "name": "Haya",
+       "ref": "HV 23.135",
+       "words": "śatajitaḥ sutāḥ khyātāḥ hayaś"
       }
      }
     },
@@ -1685,7 +1695,7 @@
     },
     {
      "gen": 13,
-     "status": "differ",
+     "status": "most",
      "name": "Arjuna",
      "n": 3,
      "cells": {
@@ -1708,16 +1718,6 @@
        "name": "Arjuna",
        "ref": "AgP 274.4",
        "words": "kṛtavīryāttu so 'rjunaḥ"
-      },
-      "bndp2": {
-       "name": "Saṃkṣeya",
-       "ref": "BndP 2,69.5",
-       "words": "saṃkṣeyastasya cātmajaḥ"
-      },
-      "hv": {
-       "name": "Haya",
-       "ref": "HV 23.135",
-       "words": "śatajitaḥ sutāḥ khyātāḥ hayaś"
       }
      }
     }
@@ -1811,7 +1811,7 @@
     ],
     "vip4 & bndp2": [
      5,
-     5
+     6
     ],
     "vip4 & bhp9": [
      3,
@@ -1819,7 +1819,7 @@
     ],
     "garuda1 & bndp2": [
      5,
-     5
+     6
     ],
     "garuda1 & bhp9": [
      3,
@@ -2066,7 +2066,7 @@
     },
     {
      "gen": 6,
-     "status": "most",
+     "status": "differ",
      "name": "Sāhaṃjit",
      "n": 3,
      "cells": {
@@ -2094,6 +2094,11 @@
        "name": "Sāhañji",
        "ref": "GarP 1,139.22",
        "words": "kunterbabhūta sāhañjiḥ"
+      },
+      "bndp2": {
+       "name": "Saṃkṣeya",
+       "ref": "BndP 2,69.5",
+       "words": "saṃkṣeyastasya cātmajaḥ"
       }
      }
     },
@@ -2244,7 +2249,7 @@
     },
     {
      "gen": 12,
-     "status": "differ",
+     "status": "most",
      "name": "Arjuna",
      "n": 2,
      "cells": {
@@ -2262,11 +2267,6 @@
        "name": "Arjuna",
        "ref": "MatsP 43.13",
        "words": "kṛtavīryāttato 'rjunaḥ"
-      },
-      "bndp2": {
-       "name": "Saṃkṣeya",
-       "ref": "BndP 2,69.5",
-       "words": "saṃkṣeyastasya cātmajaḥ"
       }
      }
     }
@@ -3093,11 +3093,11 @@
     "matsya"
    ],
    "counts": {
-    "agree": 6,
-    "most": 1,
+    "agree": 5,
+    "most": 2,
     "differ": 3,
     "one": 4,
-    "share_agree": 0.6
+    "share_agree": 0.5
    },
    "pairs": {
     "agni & bndp2": [
@@ -3146,7 +3146,7 @@
     ],
     "vipc4 & matsya": [
      3,
-     4
+     5
     ],
     "brahma & hv": [
      5,
@@ -3154,11 +3154,11 @@
     ],
     "brahma & matsya": [
      3,
-     4
+     5
     ],
     "hv & matsya": [
      3,
-     4
+     5
     ]
    },
    "rows": [
@@ -3349,7 +3349,7 @@
     },
     {
      "gen": 5,
-     "status": "agree",
+     "status": "most",
      "name": "Marutta",
      "n": 5,
      "cells": {
@@ -3377,6 +3377,11 @@
        "name": "Marutta",
        "ref": "HV 23.124",
        "words": "maruttas tasya cātmajaḥ"
+      },
+      "matsya": {
+       "name": "Bharata",
+       "ref": "MatsP 48.2",
+       "words": "bharatastasya cātmajaḥ"
       }
      }
     },
@@ -3441,7 +3446,7 @@
     },
     {
      "gen": 9,
-     "status": "one",
+     "status": "differ",
      "name": "Gāndhāra",
      "n": 1,
      "cells": {
@@ -3449,6 +3454,11 @@
        "name": "Gāndhāra",
        "ref": "AgP 276.3",
        "words": "gāṇḍīrāccaiva gāndhāraḥ"
+      },
+      "bndp2": {
+       "name": "Pāṇḍya",
+       "ref": "BndP 2,74.6",
+       "words": "pāṇḍyaśca keralaścaiva colaḥ kulyastathaiva ca"
       }
      }
     },
@@ -3493,7 +3503,7 @@
     },
     {
      "gen": 13,
-     "status": "differ",
+     "status": "one",
      "name": "Pracetas",
      "n": 1,
      "cells": {
@@ -3501,16 +3511,6 @@
        "name": "Pracetas",
        "ref": "AgP 276.5",
        "words": "viduṣastasmāt pracetāḥ"
-      },
-      "bndp2": {
-       "name": "Pāṇḍya",
-       "ref": "BndP 2,74.6",
-       "words": "pāṇḍyaśca keralaścaiva colaḥ kulyastathaiva ca"
-      },
-      "matsya": {
-       "name": "Bharata",
-       "ref": "MatsP 48.2",
-       "words": "bharatastasya cātmajaḥ"
       }
      }
     }
@@ -3533,11 +3533,11 @@
     "agni"
    ],
    "counts": {
-    "agree": 5,
-    "most": 3,
+    "agree": 6,
+    "most": 2,
     "differ": 2,
     "one": 0,
-    "share_agree": 0.5
+    "share_agree": 0.6
    },
    "pairs": {
     "bhp9 & bndp2": [
@@ -3654,11 +3654,11 @@
     ],
     "vipc4 & vip4": [
      3,
-     3
+     4
     ],
     "vipc4 & agni": [
      1,
-     2
+     3
     ],
     "brahma & hv": [
      3,
@@ -3666,19 +3666,19 @@
     ],
     "brahma & vip4": [
      1,
-     2
+     3
     ],
     "brahma & agni": [
      2,
-     2
+     3
     ],
     "hv & vip4": [
      1,
-     2
+     3
     ],
     "hv & agni": [
      1,
-     2
+     3
     ],
     "vip4 & agni": [
      1,
@@ -3855,6 +3855,16 @@
        "name": "Aṅgārasetu",
        "ref": "HV 23.130",
        "words": "aṅgārasetus tatputro"
+      },
+      "vip4": {
+       "name": "Ārabdhanāman",
+       "ref": "ViP 4,17.3",
+       "words": "setuputra ārabdhanāmā"
+      },
+      "agni": {
+       "name": "Purovasu",
+       "ref": "AgP 276.4",
+       "words": "babhrusetoḥ purovasuḥ"
       }
      }
     },
@@ -4005,7 +4015,7 @@
     },
     {
      "gen": 9,
-     "status": "most",
+     "status": "agree",
      "name": "Prācetasa",
      "n": 4,
      "cells": {
@@ -4028,16 +4038,6 @@
        "name": "Pracetas",
        "ref": "MatsP 48.8",
        "words": "pracetāstasya cātmajaḥ"
-      },
-      "vip4": {
-       "name": "Ārabdhanāman",
-       "ref": "ViP 4,17.3",
-       "words": "setuputra ārabdhanāmā"
-      },
-      "agni": {
-       "name": "Purovasu",
-       "ref": "AgP 276.4",
-       "words": "babhrusetoḥ purovasuḥ"
       }
      }
     }
@@ -4059,11 +4059,11 @@
     "agni"
    ],
    "counts": {
-    "agree": 6,
-    "most": 4,
-    "differ": 15,
-    "one": 0,
-    "share_agree": 0.24
+    "agree": 4,
+    "most": 8,
+    "differ": 10,
+    "one": 6,
+    "share_agree": 0.182
    },
    "pairs": {
     "hv & vipc4": [
@@ -4076,11 +4076,11 @@
     ],
     "hv & mbh1": [
      2,
-     13
+     12
     ],
     "hv & brahma": [
      5,
-     14
+     12
     ],
     "hv & bhp9": [
      3,
@@ -4088,7 +4088,7 @@
     ],
     "hv & matsya": [
      2,
-     12
+     9
     ],
     "hv & agni": [
      2,
@@ -4099,55 +4099,55 @@
      17
     ],
     "vipc4 & mbh1": [
-     4,
-     9
+     5,
+     13
     ],
     "vipc4 & brahma": [
-     3,
-     8
+     4,
+     12
     ],
     "vipc4 & bhp9": [
      12,
-     12
+     13
     ],
     "vipc4 & matsya": [
      4,
-     12
+     10
     ],
     "vipc4 & agni": [
      4,
      6
     ],
     "vip4 & mbh1": [
-     4,
-     9
+     5,
+     12
     ],
     "vip4 & brahma": [
-     3,
-     7
+     4,
+     12
     ],
     "vip4 & bhp9": [
      11,
-     12
+     13
     ],
     "vip4 & matsya": [
      4,
-     11
+     10
     ],
     "vip4 & agni": [
      4,
-     5
+     6
     ],
     "mbh1 & brahma": [
      1,
      8
     ],
     "mbh1 & bhp9": [
-     3,
-     10
+     5,
+     8
     ],
     "mbh1 & matsya": [
-     3,
+     2,
      9
     ],
     "mbh1 & agni": [
@@ -4155,12 +4155,12 @@
      3
     ],
     "brahma & bhp9": [
-     2,
-     6
+     3,
+     8
     ],
     "brahma & matsya": [
      2,
-     7
+     9
     ],
     "brahma & agni": [
      2,
@@ -4168,15 +4168,15 @@
     ],
     "bhp9 & matsya": [
      4,
-     12
+     9
     ],
     "bhp9 & agni": [
      3,
-     4
+     6
     ],
     "matsya & agni": [
      3,
-     4
+     3
     ]
    },
    "rows": [
@@ -4382,7 +4382,7 @@
     },
     {
      "gen": 5,
-     "status": "agree",
+     "status": "most",
      "name": "Abhayada",
      "n": 4,
      "cells": {
@@ -4405,180 +4405,29 @@
        "name": "Abhayada",
        "ref": "BrP 13.3",
        "words": "abhayado nāma manasyor abhavat sutaḥ"
-      }
-     }
-    },
-    {
-     "gen": 6,
-     "status": "agree",
-     "name": "Sudhanvan",
-     "n": 2,
-     "cells": {
-      "hv": {
-       "name": "Sudhanvan",
-       "ref": "HV 23.5",
-       "words": "abhayadasyāsīt sudhanvā"
-      },
-      "brahma": {
-       "name": "Sudhanvan",
-       "ref": "BrP 13.4",
-       "words": "abhayadasyāsīt sudhanvā nāma pārthivaḥ"
-      }
-     }
-    },
-    {
-     "gen": 7,
-     "status": "differ",
-     "name": "Suhotra",
-     "n": 1,
-     "cells": {
-      "hv": {
-       "name": "Suhotra",
-       "ref": "HV 23.110",
-       "words": "sudhanvanas tu dāyādaḥ suhotro"
-      },
-      "mbh1": {
-       "name": "Saṃyāti",
-       "ref": "MBh 1,90.13",
-       "words": "prācinvān khalv aśmakīm upayeme tasyām asya jajñe saṃyātiḥ"
-      }
-     }
-    },
-    {
-     "gen": 8,
-     "status": "differ",
-     "name": "Bṛhat",
-     "n": 1,
-     "cells": {
-      "hv": {
-       "name": "Bṛhat",
-       "ref": "HV 23.73",
-       "words": "suhotrasya bṛhat putro"
-      },
-      "mbh1": {
-       "name": "Ahaṃpāti",
-       "ref": "MBh 1,90.14",
-       "words": "saṃyātiḥ khalu dṛṣadvato duhitaraṃ varāṅgīṃ nāmopayeme tasyām asya jajñe ahaṃpātiḥ"
-      },
-      "brahma": {
-       "name": "Raudrāśva",
-       "ref": "BrP 13.4",
-       "words": "raudrāśvas tasya cātmajaḥ"
-      }
-     }
-    },
-    {
-     "gen": 9,
-     "status": "differ",
-     "name": "Ajamīḍha",
-     "n": 1,
-     "cells": {
-      "hv": {
-       "name": "Ajamīḍha",
-       "ref": "HV 23.73",
-       "words": "bṛhatas tanayās trayaḥ ajamīḍho"
-      },
-      "mbh1": {
-       "name": "Sārvabhauma",
-       "ref": "MBh 1,90.15",
-       "words": "ahaṃpātis tu khalu kṛtavīryaduhitaram upayeme bhānumatīṃ nāma tasyām asya jajñe sārvabhaumaḥ"
-      },
-      "brahma": {
-       "name": "Kakṣeyu",
-       "ref": "BrP 13.5",
-       "words": "kakṣeyusthaṇḍileyuś ca"
-      }
-     }
-    },
-    {
-     "gen": 10,
-     "status": "differ",
-     "name": "Ṛkṣa",
-     "n": 1,
-     "cells": {
-      "hv": {
-       "name": "Ṛkṣa",
-       "ref": "HV 23.106",
-       "words": "ajamīḍhaḥ sameyivān ṛkṣaṃ sā janayām āsa"
-      },
-      "mbh1": {
-       "name": "Jayatsena",
-       "ref": "MBh 1,90.16",
-       "words": "sārvabhaumaḥ khalu jitvājahāra kaikeyīṃ sunandāṃ nāma tasyām asya jajñe jayatsenaḥ"
-      },
-      "brahma": {
-       "name": "Sabhānara",
-       "ref": "BrP 13.14",
-       "words": "kakṣeyos tanayās tv āsaṃs traya eva mahārathāḥ sabhānaraś"
-      }
-     }
-    },
-    {
-     "gen": 11,
-     "status": "differ",
-     "name": "Saṃvaraṇa",
-     "n": 1,
-     "cells": {
-      "hv": {
-       "name": "Saṃvaraṇa",
-       "ref": "HV 23.107",
-       "words": "ṛkṣāt saṃvaraṇo jajñe"
-      },
-      "mbh1": {
-       "name": "Arācīna",
-       "ref": "MBh 1,90.17",
-       "words": "jayatsenaḥ khalu vaidarbhīm upayeme suṣuvāṃ nāma tasyām asya jajñe arācīnaḥ"
-      },
-      "brahma": {
-       "name": "Kālānala",
-       "ref": "BrP 13.15",
-       "words": "sabhānarasya putras tu vidvān kālānalo nṛpaḥ"
-      }
-     }
-    },
-    {
-     "gen": 12,
-     "status": "differ",
-     "name": "Kuru",
-     "n": 1,
-     "cells": {
-      "hv": {
-       "name": "Kuru",
-       "ref": "HV 23.107",
-       "words": "kuruḥ saṃvaraṇāt"
-      },
-      "mbh1": {
-       "name": "Mahābhauma",
-       "ref": "MBh 1,90.18",
-       "words": "arācīno 'pi vaidarbhīm evāparām upayeme maryādāṃ nāma tasyām asya jajñe mahābhaumaḥ"
-      },
-      "brahma": {
-       "name": "Sṛñjaya",
-       "ref": "BrP 13.16",
-       "words": "kālānalasya dharmajñaḥ sṛñjayo nāma vai sutaḥ"
       },
       "bhp9": {
        "name": "Cārupada",
        "ref": "BhP 9.20.2",
        "words": "tasmāc cārupado 'bhavat"
       },
-      "matsya": {
-       "name": "Pītāyudha",
-       "ref": "MatsP 49.2",
-       "words": "manasyorabhavatsutaḥ"
+      "agni": {
+       "name": "Vītamaya",
+       "ref": "AgP 277.1",
+       "words": "tasmādvītamayo nṛpaḥ"
       }
      }
     },
     {
-     "gen": 13,
+     "gen": 6,
      "status": "differ",
      "name": "Sudyu",
      "n": 3,
      "cells": {
       "hv": {
-       "name": "Parīkṣit",
-       "ref": "HV 23.109",
-       "words": "parīkṣic ca mahābāhuḥ"
+       "name": "Sudhanvan",
+       "ref": "HV 23.5",
+       "words": "abhayadasyāsīt sudhanvā"
       },
       "vipc4": {
        "name": "Sudyu",
@@ -4590,38 +4439,33 @@
        "ref": "ViP 4,19.1",
        "words": "tasyāpi sudyuḥ"
       },
-      "mbh1": {
-       "name": "Ayutanāyin",
-       "ref": "MBh 1,90.19",
-       "words": "mahābhaumaḥ khalu prāsenajitīm upayeme suyajñāṃ nāma tasyām asya jajñe ayutanāyī"
-      },
       "brahma": {
-       "name": "Puraṃjaya",
-       "ref": "BrP 13.16",
-       "words": "sṛñjayasyābhavat putro vīro rājā puraṃjayaḥ"
+       "name": "Sudhanvan",
+       "ref": "BrP 13.4",
+       "words": "abhayadasyāsīt sudhanvā nāma pārthivaḥ"
       },
       "bhp9": {
        "name": "Sudyu",
        "ref": "BhP 9.20.3",
        "words": "tasya sudyurabhūt putraḥ"
       },
-      "matsya": {
-       "name": "Dhundhu",
-       "ref": "MatsP 49.3",
-       "words": "dāyādastasya cāpyāsīd dhundhurnāma"
+      "agni": {
+       "name": "Śundhu",
+       "ref": "AgP 277.2",
+       "words": "śundhurvītamayāccābhūt"
       }
      }
     },
     {
-     "gen": 14,
-     "status": "differ",
+     "gen": 7,
+     "status": "most",
      "name": "Bahugava",
      "n": 3,
      "cells": {
       "hv": {
-       "name": "Janamejaya",
+       "name": "Suhotra",
        "ref": "HV 23.110",
-       "words": "parīkṣitas tu tanayo dhārmiko janamejayaḥ"
+       "words": "sudhanvanas tu dāyādaḥ suhotro"
       },
       "vipc4": {
        "name": "Bahugava",
@@ -4633,38 +4477,23 @@
        "ref": "ViP 4,19.1",
        "words": "sudyor bahugataḥ"
       },
-      "mbh1": {
-       "name": "Akrodhana",
-       "ref": "MBh 1,90.20",
-       "words": "ayutanāyī khalu pṛthuśravaso duhitaram upayeme bhāsāṃ nāma tasyām asya jajñe akrodhanaḥ"
-      },
-      "brahma": {
-       "name": "Janamejaya",
-       "ref": "BrP 13.17",
-       "words": "puraṃjayasuto 'bhavat"
-      },
       "bhp9": {
        "name": "Bahugava",
        "ref": "BhP 9.20.3",
        "words": "tasmādbahugavastataḥ"
-      },
-      "matsya": {
-       "name": "Bahuvidha",
-       "ref": "MatsP 49.3",
-       "words": "dhundhorbahuvidhaḥ putraḥ"
       }
      }
     },
     {
-     "gen": 15,
-     "status": "differ",
+     "gen": 8,
+     "status": "most",
      "name": "Saṃyāti",
-     "n": 3,
+     "n": 4,
      "cells": {
       "hv": {
-       "name": "Suratha",
-       "ref": "HV 23.111",
-       "words": "janamejayasya putrau tu suratho"
+       "name": "Bṛhat",
+       "ref": "HV 23.73",
+       "words": "suhotrasya bṛhat putro"
       },
       "vipc4": {
        "name": "Saṃyāti",
@@ -4677,9 +4506,9 @@
        "words": "tasyāpi saṃyātiḥ"
       },
       "mbh1": {
-       "name": "Devātithi",
-       "ref": "MBh 1,90.21",
-       "words": "akrodhanaḥ khalu kāliṅgīṃ karaṇḍuṃ nāmopayeme tasyām asya jajñe devātithiḥ"
+       "name": "Saṃyāti",
+       "ref": "MBh 1,90.13",
+       "words": "prācinvān khalv aśmakīm upayeme tasyām asya jajñe saṃyātiḥ"
       },
       "bhp9": {
        "name": "Saṃyāti",
@@ -4687,22 +4516,22 @@
        "words": "saṃyātistasya"
       },
       "matsya": {
-       "name": "Sampāti",
-       "ref": "MatsP 49.3",
-       "words": "sampātistasya cātmajaḥ"
+       "name": "Pītāyudha",
+       "ref": "MatsP 49.2",
+       "words": "manasyorabhavatsutaḥ"
       }
      }
     },
     {
-     "gen": 16,
-     "status": "differ",
+     "gen": 9,
+     "status": "most",
      "name": "Ahaṃyāti",
-     "n": 3,
+     "n": 4,
      "cells": {
       "hv": {
-       "name": "Vidūratha",
-       "ref": "HV 23.111",
-       "words": "surathasya tu vikrāntaḥ putro jajñe vidūrathaḥ"
+       "name": "Ajamīḍha",
+       "ref": "HV 23.73",
+       "words": "bṛhatas tanayās trayaḥ ajamīḍho"
       },
       "vipc4": {
        "name": "Ahaṃyāti",
@@ -4715,9 +4544,9 @@
        "words": "saṃyāterahaṃyātiḥ"
       },
       "mbh1": {
-       "name": "Ṛca",
-       "ref": "MBh 1,90.22",
-       "words": "devātithiḥ khalu vaidehīm upayeme maryādāṃ nāma tasyām asya jajñe ṛcaḥ"
+       "name": "Ahaṃpāti",
+       "ref": "MBh 1,90.14",
+       "words": "saṃyātiḥ khalu dṛṣadvato duhitaraṃ varāṅgīṃ nāmopayeme tasyām asya jajñe ahaṃpātiḥ"
       },
       "bhp9": {
        "name": "Ahaṃyāti",
@@ -4725,22 +4554,40 @@
        "words": "saṃyātistasyāhaṃyātī"
       },
       "matsya": {
-       "name": "Raṃhavarcā",
-       "ref": "MatsP 49.4",
-       "words": "sampātestu raṃhavarcā"
+       "name": "Dhundhu",
+       "ref": "MatsP 49.3",
+       "words": "dāyādastasya cāpyāsīd dhundhurnāma"
       }
      }
     },
     {
-     "gen": 17,
+     "gen": 10,
      "status": "differ",
+     "name": "Sārvabhauma",
+     "n": 1,
+     "cells": {
+      "mbh1": {
+       "name": "Sārvabhauma",
+       "ref": "MBh 1,90.15",
+       "words": "ahaṃpātis tu khalu kṛtavīryaduhitaram upayeme bhānumatīṃ nāma tasyām asya jajñe sārvabhaumaḥ"
+      },
+      "matsya": {
+       "name": "Bahuvidha",
+       "ref": "MatsP 49.3",
+       "words": "dhundhorbahuvidhaḥ putraḥ"
+      }
+     }
+    },
+    {
+     "gen": 11,
+     "status": "most",
      "name": "Raudrāśva",
-     "n": 3,
+     "n": 4,
      "cells": {
       "hv": {
        "name": "Ṛkṣa",
-       "ref": "HV 23.112",
-       "words": "vidūrathasya dāyāda ṛkṣa"
+       "ref": "HV 23.106",
+       "words": "ajamīḍhaḥ sameyivān ṛkṣaṃ sā janayām āsa"
       },
       "vipc4": {
        "name": "Raudrāśva",
@@ -4753,14 +4600,55 @@
        "words": "tato raudrāśvaḥ"
       },
       "mbh1": {
-       "name": "Ṛkṣa",
-       "ref": "MBh 1,90.23",
-       "words": "ṛcaḥ khalv āṅgeyīm upayeme sudevāṃ nāma tasyāṃ putram ajanayad ṛkṣam"
+       "name": "Jayatsena",
+       "ref": "MBh 1,90.16",
+       "words": "sārvabhaumaḥ khalu jitvājahāra kaikeyīṃ sunandāṃ nāma tasyām asya jajñe jayatsenaḥ"
+      },
+      "brahma": {
+       "name": "Raudrāśva",
+       "ref": "BrP 13.4",
+       "words": "raudrāśvas tasya cātmajaḥ"
       },
       "bhp9": {
        "name": "Raudrāśva",
        "ref": "BhP 9.20.3",
        "words": "raudrāśvastatsutaḥ"
+      },
+      "matsya": {
+       "name": "Sampāti",
+       "ref": "MatsP 49.3",
+       "words": "sampātistasya cātmajaḥ"
+      }
+     }
+    },
+    {
+     "gen": 12,
+     "status": "differ",
+     "name": "Kakṣeyu",
+     "n": 1,
+     "cells": {
+      "brahma": {
+       "name": "Kakṣeyu",
+       "ref": "BrP 13.5",
+       "words": "kakṣeyusthaṇḍileyuś ca"
+      },
+      "matsya": {
+       "name": "Raṃhavarcā",
+       "ref": "MatsP 49.4",
+       "words": "sampātestu raṃhavarcā"
+      }
+     }
+    },
+    {
+     "gen": 13,
+     "status": "differ",
+     "name": "Sabhānara",
+     "n": 1,
+     "cells": {
+      "brahma": {
+       "name": "Sabhānara",
+       "ref": "BrP 13.14",
+       "words": "kakṣeyos tanayās tv āsaṃs traya eva mahārathāḥ sabhānaraś"
       },
       "matsya": {
        "name": "Bhadrāśva",
@@ -4770,15 +4658,15 @@
      }
     },
     {
-     "gen": 18,
+     "gen": 14,
      "status": "differ",
      "name": "Ṛteyu",
      "n": 2,
      "cells": {
       "hv": {
-       "name": "Bhīmasena",
-       "ref": "HV 23.114",
-       "words": "ṛkṣasya tu dvitīyasya bhīmaseno 'bhavat sutaḥ"
+       "name": "Saṃvaraṇa",
+       "ref": "HV 23.107",
+       "words": "ṛkṣāt saṃvaraṇo jajñe"
       },
       "vipc4": {
        "name": "Ṛteyu",
@@ -4789,6 +4677,16 @@
        "name": "Ṛteṣu",
        "ref": "ViP 4,19.2",
        "words": "ṛteṣukakṣeṣu"
+      },
+      "mbh1": {
+       "name": "Arācīna",
+       "ref": "MBh 1,90.17",
+       "words": "jayatsenaḥ khalu vaidarbhīm upayeme suṣuvāṃ nāma tasyām asya jajñe arācīnaḥ"
+      },
+      "brahma": {
+       "name": "Kālānala",
+       "ref": "BrP 13.15",
+       "words": "sabhānarasya putras tu vidvān kālānalo nṛpaḥ"
       },
       "bhp9": {
        "name": "Ṛteyu",
@@ -4803,15 +4701,15 @@
      }
     },
     {
-     "gen": 19,
+     "gen": 15,
      "status": "most",
      "name": "Rantināra",
-     "n": 5,
+     "n": 4,
      "cells": {
       "hv": {
-       "name": "Pratīpa",
-       "ref": "HV 23.114",
-       "words": "pratīpo bhīmasenasya"
+       "name": "Kuru",
+       "ref": "HV 23.107",
+       "words": "kuruḥ saṃvaraṇāt"
       },
       "vipc4": {
        "name": "Rantināra",
@@ -4824,9 +4722,14 @@
        "words": "ṛteṣorantināraḥ putro 'bhūt"
       },
       "mbh1": {
-       "name": "Matināra",
-       "ref": "MBh 1,90.24",
-       "words": "ṛkṣaḥ khalu takṣakaduhitaram upayeme jvālāṃ nāma tasyāṃ putraṃ matināraṃ nāmotpādayām āsa"
+       "name": "Mahābhauma",
+       "ref": "MBh 1,90.18",
+       "words": "arācīno 'pi vaidarbhīm evāparām upayeme maryādāṃ nāma tasyām asya jajñe mahābhaumaḥ"
+      },
+      "brahma": {
+       "name": "Sṛñjaya",
+       "ref": "BrP 13.16",
+       "words": "kālānalasya dharmajñaḥ sṛñjayo nāma vai sutaḥ"
       },
       "bhp9": {
        "name": "Rantināva",
@@ -4841,15 +4744,15 @@
      }
     },
     {
-     "gen": 20,
-     "status": "most",
+     "gen": 16,
+     "status": "differ",
      "name": "Apratiratha",
      "n": 2,
      "cells": {
       "hv": {
-       "name": "Śāṃtanu",
-       "ref": "HV 23.114",
-       "words": "pratīpasya tu śāṃtanuḥ"
+       "name": "Parīkṣit",
+       "ref": "HV 23.109",
+       "words": "parīkṣic ca mahābāhuḥ"
       },
       "vipc4": {
        "name": "Apratiratha",
@@ -4860,19 +4763,34 @@
        "name": "Apratiratha",
        "ref": "ViP 4,19.4",
        "words": "apratirathaṃ"
+      },
+      "mbh1": {
+       "name": "Ayutanāyin",
+       "ref": "MBh 1,90.19",
+       "words": "mahābhaumaḥ khalu prāsenajitīm upayeme suyajñāṃ nāma tasyām asya jajñe ayutanāyī"
+      },
+      "brahma": {
+       "name": "Puraṃjaya",
+       "ref": "BrP 13.16",
+       "words": "sṛñjayasyābhavat putro vīro rājā puraṃjayaḥ"
+      },
+      "matsya": {
+       "name": "Trivana",
+       "ref": "MatsP 49.8",
+       "words": "trivanaṃ caiva dhārmikam"
       }
      }
     },
     {
-     "gen": 21,
+     "gen": 17,
      "status": "differ",
-     "name": "Vicitravīrya",
-     "n": 1,
+     "name": "Janamejaya",
+     "n": 2,
      "cells": {
       "hv": {
-       "name": "Vicitravīrya",
-       "ref": "HV 23.119",
-       "words": "śāṃtanor dayitaṃ putraṃ"
+       "name": "Janamejaya",
+       "ref": "HV 23.110",
+       "words": "parīkṣitas tu tanayo dhārmiko janamejayaḥ"
       },
       "vipc4": {
        "name": "Ailīna",
@@ -4883,19 +4801,29 @@
        "name": "Elīna",
        "ref": "ViP 4,19.8",
        "words": "apratirathasyāparaḥ putro 'bhūdailīnaḥ"
+      },
+      "mbh1": {
+       "name": "Akrodhana",
+       "ref": "MBh 1,90.20",
+       "words": "ayutanāyī khalu pṛthuśravaso duhitaram upayeme bhāsāṃ nāma tasyām asya jajñe akrodhanaḥ"
+      },
+      "brahma": {
+       "name": "Janamejaya",
+       "ref": "BrP 13.17",
+       "words": "puraṃjayasuto 'bhavat"
       }
      }
     },
     {
-     "gen": 22,
-     "status": "most",
+     "gen": 18,
+     "status": "differ",
      "name": "Duṣyanta",
      "n": 2,
      "cells": {
       "hv": {
-       "name": "Pāṇḍu",
-       "ref": "HV 23.120",
-       "words": "kṣetre vaicitravīryake dhṛtarāṣṭraṃ ca pāṇḍuṃ"
+       "name": "Suratha",
+       "ref": "HV 23.111",
+       "words": "janamejayasya putrau tu suratho"
       },
       "vipc4": {
        "name": "Duṣyanta",
@@ -4906,19 +4834,29 @@
        "name": "Duṣyanta",
        "ref": "ViP 4,19.9",
        "words": "elīnasya duṣyantādyāścatvāraḥ putrā"
+      },
+      "mbh1": {
+       "name": "Devātithi",
+       "ref": "MBh 1,90.21",
+       "words": "akrodhanaḥ khalu kāliṅgīṃ karaṇḍuṃ nāmopayeme tasyām asya jajñe devātithiḥ"
+      },
+      "brahma": {
+       "name": "Mahāśāla",
+       "ref": "BrP 13.17",
+       "words": "janamejayasya rājarṣer mahāśālo 'bhavat sutaḥ"
       }
      }
     },
     {
-     "gen": 23,
+     "gen": 19,
      "status": "differ",
      "name": "Bharata",
      "n": 2,
      "cells": {
       "hv": {
-       "name": "Dhanaṃjaya",
-       "ref": "HV 23.121",
-       "words": "pāṇḍor dhanaṃjayaḥ putraḥ"
+       "name": "Vidūratha",
+       "ref": "HV 23.111",
+       "words": "surathasya tu vikrāntaḥ putro jajñe vidūrathaḥ"
       },
       "vipc4": {
        "name": "Bharata",
@@ -4930,21 +4868,127 @@
        "ref": "ViP 4,19.10",
        "words": "duṣyantāccakravartī bharato 'bhūt"
       },
-      "brahma": {
-       "name": "Mahāśāla",
-       "ref": "BrP 13.17",
-       "words": "janamejayasya rājarṣer mahāśālo 'bhavat sutaḥ"
+      "mbh1": {
+       "name": "Ṛca",
+       "ref": "MBh 1,90.22",
+       "words": "devātithiḥ khalu vaidehīm upayeme maryādāṃ nāma tasyām asya jajñe ṛcaḥ"
       },
-      "agni": {
-       "name": "Vītamaya",
-       "ref": "AgP 277.1",
-       "words": "tasmādvītamayo nṛpaḥ"
+      "brahma": {
+       "name": "Mahāmanas",
+       "ref": "BrP 13.18",
+       "words": "mahāmanā nāma suto mahāśālasya"
+      }
+     }
+    },
+    {
+     "gen": 20,
+     "status": "most",
+     "name": "Ṛkṣa",
+     "n": 2,
+     "cells": {
+      "hv": {
+       "name": "Ṛkṣa",
+       "ref": "HV 23.112",
+       "words": "vidūrathasya dāyāda ṛkṣa"
+      },
+      "vipc4": {
+       "name": "Bharadvāja",
+       "ref": "ViPc 4,19.3",
+       "words": "putro marudbhir dattaḥ"
+      },
+      "mbh1": {
+       "name": "Ṛkṣa",
+       "ref": "MBh 1,90.23",
+       "words": "ṛcaḥ khalv āṅgeyīm upayeme sudevāṃ nāma tasyāṃ putram ajanayad ṛkṣam"
+      }
+     }
+    },
+    {
+     "gen": 21,
+     "status": "differ",
+     "name": "Bhīmasena",
+     "n": 1,
+     "cells": {
+      "hv": {
+       "name": "Bhīmasena",
+       "ref": "HV 23.114",
+       "words": "ṛkṣasya tu dvitīyasya bhīmaseno 'bhavat sutaḥ"
+      },
+      "mbh1": {
+       "name": "Matināra",
+       "ref": "MBh 1,90.24",
+       "words": "ṛkṣaḥ khalu takṣakaduhitaram upayeme jvālāṃ nāma tasyāṃ putraṃ matināraṃ nāmotpādayām āsa"
+      }
+     }
+    },
+    {
+     "gen": 22,
+     "status": "one",
+     "name": "Pratīpa",
+     "n": 1,
+     "cells": {
+      "hv": {
+       "name": "Pratīpa",
+       "ref": "HV 23.114",
+       "words": "pratīpo bhīmasenasya"
+      }
+     }
+    },
+    {
+     "gen": 23,
+     "status": "one",
+     "name": "Śāṃtanu",
+     "n": 1,
+     "cells": {
+      "hv": {
+       "name": "Śāṃtanu",
+       "ref": "HV 23.114",
+       "words": "pratīpasya tu śāṃtanuḥ"
       }
      }
     },
     {
      "gen": 24,
-     "status": "differ",
+     "status": "one",
+     "name": "Vicitravīrya",
+     "n": 1,
+     "cells": {
+      "hv": {
+       "name": "Vicitravīrya",
+       "ref": "HV 23.119",
+       "words": "śāṃtanor dayitaṃ putraṃ"
+      }
+     }
+    },
+    {
+     "gen": 25,
+     "status": "one",
+     "name": "Pāṇḍu",
+     "n": 1,
+     "cells": {
+      "hv": {
+       "name": "Pāṇḍu",
+       "ref": "HV 23.120",
+       "words": "kṣetre vaicitravīryake dhṛtarāṣṭraṃ ca pāṇḍuṃ"
+      }
+     }
+    },
+    {
+     "gen": 26,
+     "status": "one",
+     "name": "Dhanaṃjaya",
+     "n": 1,
+     "cells": {
+      "hv": {
+       "name": "Dhanaṃjaya",
+       "ref": "HV 23.121",
+       "words": "pāṇḍor dhanaṃjayaḥ putraḥ"
+      }
+     }
+    },
+    {
+     "gen": 27,
+     "status": "one",
      "name": "Saubhadra",
      "n": 1,
      "cells": {
@@ -4952,26 +4996,6 @@
        "name": "Saubhadra",
        "ref": "HV 23.121",
        "words": "saubhadras tasya cātmajaḥ"
-      },
-      "vipc4": {
-       "name": "Bharadvāja",
-       "ref": "ViPc 4,19.3",
-       "words": "putro marudbhir dattaḥ"
-      },
-      "brahma": {
-       "name": "Mahāmanas",
-       "ref": "BrP 13.18",
-       "words": "mahāmanā nāma suto mahāśālasya"
-      },
-      "matsya": {
-       "name": "Trivana",
-       "ref": "MatsP 49.8",
-       "words": "trivanaṃ caiva dhārmikam"
-      },
-      "agni": {
-       "name": "Śundhu",
-       "ref": "AgP 277.2",
-       "words": "śundhurvītamayāccābhūt"
       }
      }
     }
@@ -4994,11 +5018,11 @@
     "brahma"
    ],
    "counts": {
-    "agree": 12,
-    "most": 6,
+    "agree": 10,
+    "most": 8,
     "differ": 2,
     "one": 1,
-    "share_agree": 0.6
+    "share_agree": 0.5
    },
    "pairs": {
     "matsya & vipc4": [
@@ -5095,7 +5119,7 @@
     ],
     "bhp9 & agni": [
      7,
-     7
+     8
     ],
     "bhp9 & mbh1": [
      3,
@@ -5111,7 +5135,7 @@
     ],
     "garuda1 & agni": [
      6,
-     7
+     8
     ],
     "garuda1 & mbh1": [
      3,
@@ -5123,7 +5147,7 @@
     ],
     "hv & agni": [
      10,
-     10
+     11
     ],
     "hv & mbh1": [
      6,
@@ -5131,7 +5155,7 @@
     ],
     "hv & brahma": [
      1,
-     2
+     3
     ],
     "agni & mbh1": [
      5,
@@ -5747,7 +5771,7 @@
     },
     {
      "gen": 16,
-     "status": "agree",
+     "status": "most",
      "name": "Śaṃtanu",
      "n": 7,
      "cells": {
@@ -5771,6 +5795,11 @@
        "ref": "BhP 9.22.12",
        "words": "śāntanustasya bāhlīka iti cātmajāḥ"
       },
+      "garuda1": {
+       "name": "Devāpi",
+       "ref": "GarP 1,140.33",
+       "words": "devāpistu pratīpataḥ"
+      },
       "hv": {
        "name": "Śāṃtanu",
        "ref": "HV 23.114",
@@ -5790,7 +5819,7 @@
     },
     {
      "gen": 17,
-     "status": "agree",
+     "status": "most",
      "name": "Vicitravīrya",
      "n": 6,
      "cells": {
@@ -5808,6 +5837,11 @@
        "name": "Vicitravīrya",
        "ref": "ViP 4,20.34",
        "words": "citrāṅgadavicitravīryau dvau putrāvutpādayāmāsa śantanuḥ"
+      },
+      "bhp9": {
+       "name": "Citrāṅgada",
+       "ref": "BhP 9.22.20",
+       "words": "śāntanordāsakanyāyāṃ jajñe citrāṅgadaḥ sutaḥ"
       },
       "hv": {
        "name": "Vicitravīrya",
@@ -5870,6 +5904,11 @@
        "ref": "ViP 4,20.38",
        "words": "vicitravīryakṣetre dhṛtarāṣṭrapāṇḍu"
       },
+      "hv": {
+       "name": "Yudhiṣṭhira",
+       "ref": "HV 24.22",
+       "words": "kauntyas tāṃ pāṇḍur āvahat yasyāṃ sa dharmavid rājā dharmād jajñe yudhiṣṭhiraḥ"
+      },
       "agni": {
        "name": "Dhṛtarāṣṭra",
        "ref": "AgP 277.36",
@@ -5907,21 +5946,6 @@
        "name": "Duryodhana",
        "ref": "ViP 4,20.39",
        "words": "gāndhāryāṃ duryodhanaduḥ śāsanapradhānaṃ putraśatamutpādayāmāsa"
-      },
-      "bhp9": {
-       "name": "Citrāṅgada",
-       "ref": "BhP 9.22.20",
-       "words": "śāntanordāsakanyāyāṃ jajñe citrāṅgadaḥ sutaḥ"
-      },
-      "garuda1": {
-       "name": "Devāpi",
-       "ref": "GarP 1,140.33",
-       "words": "devāpistu pratīpataḥ"
-      },
-      "hv": {
-       "name": "Yudhiṣṭhira",
-       "ref": "HV 24.22",
-       "words": "kauntyas tāṃ pāṇḍur āvahat yasyāṃ sa dharmavid rājā dharmād jajñe yudhiṣṭhiraḥ"
       },
       "mbh1": {
        "name": "Śatānīka",
@@ -6146,20 +6170,35 @@
     },
     {
      "gen": 5,
-     "status": "one",
-     "name": "Ūrja",
-     "n": 1,
+     "status": "most",
+     "name": "Sudhanvan",
+     "n": 3,
      "cells": {
       "hv": {
        "name": "Ūrja",
        "ref": "HV 23.110",
        "words": "tasya putraḥ sa dharmātmā nāmnā ūrjas"
+      },
+      "garuda1": {
+       "name": "Sudhanvan",
+       "ref": "GarP 1,140.28",
+       "words": "satyahitātsudhanvābhūt"
+      },
+      "vip4": {
+       "name": "Sudhanvan",
+       "ref": "ViP 4,19.82",
+       "words": "tasmātsudhanvā"
+      },
+      "vipc4": {
+       "name": "Sudhanvan",
+       "ref": "ViPc 4,19.17",
+       "words": "tasmāt sudhanvā"
       }
      }
     },
     {
      "gen": 6,
-     "status": "one",
+     "status": "differ",
      "name": "Saṃbhava",
      "n": 1,
      "cells": {
@@ -6167,6 +6206,21 @@
        "name": "Saṃbhava",
        "ref": "HV 23.110",
        "words": "ūrjasya saṃbhavaḥ putro"
+      },
+      "garuda1": {
+       "name": "Jahru",
+       "ref": "GarP 1,140.28",
+       "words": "jahruścava sudhanvanaḥ"
+      },
+      "vip4": {
+       "name": "Jatu",
+       "ref": "ViP 4,19.82",
+       "words": "tasya ca jatuḥ"
+      },
+      "vipc4": {
+       "name": "Jantu",
+       "ref": "ViPc 4,19.17",
+       "words": "tasya ca jantuḥ"
       }
      }
     },
@@ -6198,35 +6252,20 @@
     },
     {
      "gen": 9,
-     "status": "most",
-     "name": "Sudhanvan",
-     "n": 3,
+     "status": "one",
+     "name": "Udāyi",
+     "n": 1,
      "cells": {
       "hv": {
        "name": "Udāyi",
        "ref": "HV 23.110",
        "words": "sahadevātmajaḥ śrīmān udāyiḥ"
-      },
-      "garuda1": {
-       "name": "Sudhanvan",
-       "ref": "GarP 1,140.28",
-       "words": "satyahitātsudhanvābhūt"
-      },
-      "vip4": {
-       "name": "Sudhanvan",
-       "ref": "ViP 4,19.82",
-       "words": "tasmātsudhanvā"
-      },
-      "vipc4": {
-       "name": "Sudhanvan",
-       "ref": "ViPc 4,19.17",
-       "words": "tasmāt sudhanvā"
       }
      }
     },
     {
      "gen": 10,
-     "status": "differ",
+     "status": "one",
      "name": "Śrutadharma",
      "n": 1,
      "cells": {
@@ -6234,21 +6273,6 @@
        "name": "Śrutadharma",
        "ref": "HV 23.110",
        "words": "udāyir janayām āsa putraṃ"
-      },
-      "garuda1": {
-       "name": "Jahru",
-       "ref": "GarP 1,140.28",
-       "words": "jahruścava sudhanvanaḥ"
-      },
-      "vip4": {
-       "name": "Jatu",
-       "ref": "ViP 4,19.82",
-       "words": "tasya ca jatuḥ"
-      },
-      "vipc4": {
-       "name": "Jantu",
-       "ref": "ViPc 4,19.17",
-       "words": "tasya ca jantuḥ"
       }
      }
     }

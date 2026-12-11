@@ -278,5 +278,151 @@
    "status": "dropped",
    "reviewed_at": "2026-11-19T15:18:23"
   }
- ]
+ ],
+ "gens": [
+  {
+   "gen": 0,
+   "name": "Turvasu",
+   "status": "agree",
+   "refs": {}
+  },
+  {
+   "gen": 1,
+   "name": "Vahni",
+   "status": "most",
+   "refs": {
+    "agni": "AgP 276.1",
+    "bndp2": "BndP 2,74.1",
+    "brahma": "BrP 13.142",
+    "hv": "HV 23.123",
+    "vipc4": "ViPc 4,16.2"
+   }
+  },
+  {
+   "gen": 2,
+   "name": "Gobhānu",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 276.1",
+    "bndp2": "BndP 2,74.1",
+    "brahma": "BrP 13.142",
+    "hv": "HV 23.123",
+    "matsya": "MatsP 48.1",
+    "vipc4": "ViPc 4,16.2"
+   }
+  },
+  {
+   "gen": 3,
+   "name": "Traiśāni",
+   "status": "differ",
+   "refs": {
+    "agni": "AgP 276.1",
+    "bndp2": "BndP 2,74.1",
+    "brahma": "BrP 13.142",
+    "hv": "HV 23.123",
+    "matsya": "MatsP 48.1",
+    "vipc4": "ViPc 4,16.2"
+   }
+  },
+  {
+   "gen": 4,
+   "name": "Karandhama",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 276.1",
+    "bndp2": "BndP 2,74.2",
+    "brahma": "BrP 13.143",
+    "hv": "HV 23.124",
+    "matsya": "MatsP 48.2",
+    "vipc4": "ViPc 4,16.2"
+   }
+  },
+  {
+   "gen": 5,
+   "name": "Marutta",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 276.2",
+    "bndp2": "BndP 2,74.2",
+    "brahma": "BrP 13.143",
+    "hv": "HV 23.124",
+    "vipc4": "ViPc 4,16.2"
+   }
+  },
+  {
+   "gen": 6,
+   "name": "Duṣmanta",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 276.2",
+    "bndp2": "BndP 2,74.3",
+    "vipc4": "ViPc 4,16.2"
+   }
+  },
+  {
+   "gen": 7,
+   "name": "Varūtha",
+   "status": "differ",
+   "refs": {
+    "agni": "AgP 276.2",
+    "bndp2": "BndP 2,74.5"
+   }
+  },
+  {
+   "gen": 8,
+   "name": "Gāṇḍīra",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 276.2",
+    "bndp2": "BndP 2,74.5"
+   }
+  },
+  {
+   "gen": 9,
+   "name": "Gāndhāra",
+   "status": "one",
+   "refs": {
+    "agni": "AgP 276.3"
+   }
+  },
+  {
+   "gen": 10,
+   "name": "Dharma",
+   "status": "one",
+   "refs": {
+    "agni": "AgP 276.4"
+   }
+  },
+  {
+   "gen": 11,
+   "name": "Ghṛta",
+   "status": "one",
+   "refs": {
+    "agni": "AgP 276.4"
+   }
+  },
+  {
+   "gen": 12,
+   "name": "Vidus",
+   "status": "one",
+   "refs": {
+    "agni": "AgP 276.5"
+   }
+  },
+  {
+   "gen": 13,
+   "name": "Pracetas",
+   "status": "differ",
+   "refs": {
+    "agni": "AgP 276.5",
+    "bndp2": "BndP 2,74.6",
+    "matsya": "MatsP 48.2"
+   }
+  }
+ ],
+ "aligned_at": "2026-11-17T23:34:37",
+ "pinned": {
+  "at": "2026-12-11T14:14:11",
+  "by": "the alignment before the reading"
+ }
 }

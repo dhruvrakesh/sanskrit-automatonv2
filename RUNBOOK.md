@@ -3103,3 +3103,23 @@ docs\ASKS_2026-10-22.md, section 39. In this order:
    A1 (true, false, true, false, true); in Lovable's security view mark the C30 finding with its reason; leave
    spatial_ref_sys as it is (C27).
 4. Publish Srangam (808246d); open /corpus/genealogies/vamsas (signed in) and /admin/desk-site (the super admin).
+
+## 11 Dec: the findings pinned, the aligner's two fixes (VAMSA_FINDINGS_PIN_2026_12_11, VAMSA_ALIGN_FIX_2026_12_11, DOCS128_2026_12_11)
+
+docs\ASKS_2026-10-22.md, section 40. In this order (the pin before the new alignment):
+
+1. A copy first: data\vamsa_findings and data\vamsa_read\aligned.json to D:\backups\vamsa_20261211.
+2. `python scripts\patch_vamsa_findings_pin_2026_12_11.py --check`, then without; `python scripts\vamsa_findings.py
+   --pin` (10 pinned); `python scripts\index_sync.py --dynasty-works every` (the plan: nothing held, the site current).
+3. `python scripts\patch_vamsa_align_fix_2026_12_11.py --check`, then without; `python scripts\vamsa_align.py` (10
+   dynasties: 57 agree, 39 mostly, 31 differ, 50 in one work); `python scripts\index_sync.py --dynasty-works every`
+   (4 findings held: haihaya 2, puru 4, solar 5, turvasu 2).
+4. `python scripts\patch_docs128_2026_12_11.py --check`, then without; `python -m unittest
+   tests.test_vamsa_findings_pin_2026_12_11 tests.test_vamsa_align_fix_2026_12_11 tests.test_vamsa_findings_2026_11_19
+   tests.test_vamsa_findings_site_2026_11_19 tests.test_vamsa_wayin_2026_11_18 tests.test_docs128_2026_12_11`;
+   release.ps1 with COMMIT_MSG_alignfix_20261211.txt (the dry run, then -Apply once).
+5. `python scripts\index_sync.py --dynasty-works every --apply` (or the mirror's next run); C31's A2 (solar 3, lunar 1,
+   haihaya 3, kroshtu 3, druhyu 2, puru 1, kuru 2, magadha 1; yadu and turvasu none: 16).
+6. Only with a Claude credit (`python scripts\claude_engine.py --credit`): `python scripts\vamsa_findings.py
+   --dynasty haihaya,puru,solar,turvasu` (the plan), then with `--again --yes` (about $0.30); `--report`; `--approve` /
+   `--drop` each; step 5 again.

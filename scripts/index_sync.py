@@ -61,6 +61,11 @@ carries: C23's rule) and B. C. Law's page, never his words (his book is in copyr
 "findings" of the vamsas' rows (data\\vamsa_findings\\<dynasty>.json, --findings), sent only once the site's
 manifest says it takes them ({"features": {"vamsa_findings": true}}: docs\\cloud\\C31_vamsa_findings_2026-11-19.sql);
 until then the rows go without it, their hashes as before.
+
+VAMSA_FINDINGS_PIN_2026_12_11: a finding is shown only against the generations it was read against. A reading keeps
+them ("gens": vamsa_findings.py, and --pin once for the readings of 19 Nov); when the alignment changes (vamsa_align.py),
+a finding whose generation (g:N: its name or its verses) or verse (v:) stands elsewhere now is held back, and the plan
+says which and why (read that dynasty again); a reading without them, older than the alignment, is held back whole.
 """
 from __future__ import annotations
 
@@ -77,6 +82,7 @@ TABLES = ("texts", "persons", "steps", "statements", "claims", "lines", "verses"
 OPTIONAL = ("claims", "dynasties", "vamsas")   # sent only when the site has the table (C23, C28, C29) and corpus-index takes it
 RAY_SHOWN = 3   # VAMSA_WAYIN_2026_11_18: a generation's claims of Raychaudhuri carried, at most (the count says how many)
 FINDINGS_FEATURE = "vamsa_findings"   # VAMSA_FINDINGS_SITE_2026_11_19: the manifest's word that the site takes them (C31)
+HELD = []   # VAMSA_FINDINGS_PIN_2026_12_11: the findings held back by the last vamsa_rows: (dynasty, n, why)
 MAX_ROWS, MAX_BYTES, MAX_KEYS = 1000, 3 * 1024 * 1024, 5000
 INDEX_RIGHTS = ("the relations derived from the index, with the entry's own words: Cologne Digital Sanskrit "
                 "Dictionaries, CC BY-NC-SA 3.0 (https://creativecommons.org/licenses/by-nc-sa/3.0/)")
@@ -479,6 +485,7 @@ def vamsa_rows(vamsa_read_dir: str, dyn_rows: list, g: dict, persons: dict, clai
     name this person's name (a name may be more than one person: the site sends the reader to the name's page,
     "canonical"). [] when G6c has not been run (no aligned.json)."""
     import vamsa_align as VA
+    del HELD[:]   # VAMSA_FINDINGS_PIN_2026_12_11
     p = Path(vamsa_read_dir) / "aligned.json"
     if not p.exists():
         return []
@@ -542,14 +549,16 @@ def vamsa_rows(vamsa_read_dir: str, dyn_rows: list, g: dict, persons: dict, clai
                "title": dy.get("title") or "", "works": list(dy.get("order") or []),
                "counts": dy.get("counts") or {}, "rows": gens, "names": sorted(names),
                "aligned_at": al.get("at") or ""}
-        found = findings_for(findings_dir, slug, gens, claim_of, vamsa_read_dir)   # VAMSA_FINDINGS_SITE_2026_11_19
+        found = findings_for(findings_dir, slug, gens, claim_of, vamsa_read_dir,
+                             al.get("at") or "")   # VAMSA_FINDINGS_SITE_2026_11_19; _PIN_2026_12_11: the alignment's time
         if found:
             row["findings"] = found
         out.append(finish(row))
     return out
 
 
-def findings_for(findings_dir: str, slug: str, gens: list, claim_of: dict, vamsa_read_dir: str = "") -> list:
+def findings_for(findings_dir: str, slug: str, gens: list, claim_of: dict, vamsa_read_dir: str = "",
+                 aligned_at: str = "") -> list:
     """VAMSA_FINDINGS_SITE_2026_11_19: a dynasty's findings a person approved (R1: <findings_dir>\\<slug>.json) as the
     site shows them: the finding in our own words, and each citation resolved from what the site carries already:
     "gen" a generation, "verse" a work's verse (its name, words and line), "second" a second name the text states,
@@ -575,9 +584,18 @@ def findings_for(findings_dir: str, slug: str, gens: list, claim_of: dict, vamsa
         person = (x.get("pui") or {}).get("person") or ""
         if person:
             pui.setdefault(person.split(":")[-1], x["pui"])
+    # VAMSA_FINDINGS_PIN_2026_12_11: against the generations the reading saw (HELD says what is held back and why)
+    pinned = d.get("gens") if isinstance(d.get("gens"), list) else None
+    stale = ""
+    if pinned is None and aligned_at and d.get("at") and aligned_at > d["at"]:
+        stale = "read %s, before the alignment of %s, its generations not kept" % (d["at"], aligned_at)
     out = []
     for f in d.get("findings") or []:
         if f.get("status") != "approved" or f.get("problems") or not isinstance(f.get("text"), str):
+            continue
+        why = [stale] if stale else moved(f, pinned, gens) if pinned is not None else []
+        if why:
+            HELD.append((slug, f.get("n"), "; ".join(why)))
             continue
         cites = []
         for cid in f.get("cites") or []:
@@ -587,6 +605,53 @@ def findings_for(findings_dir: str, slug: str, gens: list, claim_of: dict, vamsa
         out.append({"n": f.get("n"), "kind": f.get("kind") or "", "text": f["text"], "cites": cites,
                     "model": d.get("model") or "", "prompt": d.get("prompt_version") or "",
                     "read_at": d.get("at") or "", "approved_at": f.get("reviewed_at") or ""})
+    return out
+
+
+def moved(f: dict, pinned: list, gens: list) -> list:
+    """VAMSA_FINDINGS_PIN_2026_12_11: what a finding cites that stands elsewhere now than when it was read: a
+    generation (g:N) whose name or standing (agree, most, differ, one) differs, or a verse it had that is gone or
+    another; a verse (v:) whose first generation (the one the site shows) differs or is gone. A text that joins a
+    generation is not a move unless the name or the standing changes. [] when nothing."""
+    import vamsa_align as VA
+
+    def refs_of(g):
+        r = g.get("refs") if isinstance(g, dict) else None
+        return r if isinstance(r, dict) else {}
+    by_gen = {x.get("gen"): x for x in gens if isinstance(x, dict)}
+    was_g = {g.get("gen"): g for g in pinned if isinstance(g, dict)}
+    was_v, now_v = {}, {}
+    for g in pinned:
+        for w, r in refs_of(g).items():
+            was_v.setdefault((w, r), set()).add(g.get("gen"))
+    for x in by_gen.values():
+        for w, c in (x.get("cells") or {}).items():
+            if isinstance(c, dict) and c.get("ref"):
+                now_v.setdefault((w, c["ref"]), set()).add(x.get("gen"))
+    out = []
+    for cid in f.get("cites") or []:
+        if not isinstance(cid, str):
+            continue
+        kind, _c, rest = cid.partition(":")
+        if kind == "g" and rest.lstrip("-").isdigit():
+            w, x = was_g.get(int(rest)), by_gen.get(int(rest))
+            if not w or not x:
+                out.append("%s: %s" % (cid, "not in the alignment now" if w else "not in the reading's generations"))
+                continue
+            now = {wk: c.get("ref") for wk, c in sorted((x.get("cells") or {}).items()) if isinstance(c, dict)
+                   and c.get("ref")}
+            if VA.nkey(w.get("name")) != VA.nkey(x.get("name")):
+                out.append("%s was %s, now %s" % (cid, w.get("name") or "-", x.get("name") or "-"))
+            elif w.get("status") and w.get("status") != x.get("status"):
+                out.append("%s (%s) was %s, now %s" % (cid, x.get("name") or "-", w["status"], x.get("status") or "-"))
+            elif any(now.get(wk) != r for wk, r in refs_of(w).items()):
+                out.append("%s (%s): a text's name there is gone or another" % (cid, x.get("name") or "-"))
+        elif kind == "v":
+            wk, _c, ref = rest.partition(":")
+            g0, g1 = was_v.get((wk, ref), set()), now_v.get((wk, ref), set())
+            if min(g0, default=None) != min(g1, default=None):
+                out.append("%s was in generation %s, now %s" % (cid, ", ".join(str(n) for n in sorted(g0)) or "none",
+                                                                  ", ".join(str(n) for n in sorted(g1)) or "none"))
     return out
 
 
@@ -933,6 +998,8 @@ def main(argv=None) -> int:
     t0 = time.time()
     rows = build(db, kin, vam, immutable=a.immutable, claims_db=clm, vamsa_read_dir=vrd,
                  dynasty_works=a.dynasty_works, findings_dir=fnd)
+    for h in HELD:   # VAMSA_FINDINGS_PIN_2026_12_11
+        print("  held back: %s finding %s: %s" % h)
     sizes = {t: sum(len(json.dumps(r, ensure_ascii=False)) for r in rows[t]) for t in TABLES}
     print("built in %.1f s: %s" % (time.time() - t0, ", ".join("%s %d (%.1f MB)" % (t, len(rows[t]), sizes[t] / 1e6)
                                                                for t in TABLES)))
@@ -966,6 +1033,11 @@ def main(argv=None) -> int:
         wait.append("our findings wait (%d approved): paste docs\\cloud\\C31_vamsa_findings_2026-11-19.sql (B1, the "
                     "change, A1), then python scripts\\index_sync.py --dynasty-works every --apply"
                     % sum(len(r.get("findings") or []) for r in rows.get("vamsas", [])))
+    if HELD:   # VAMSA_FINDINGS_PIN_2026_12_11
+        ks = sorted({h[0] for h in HELD})
+        wait.append("%d of our findings are held back (%s): what they cite stands elsewhere in the alignment now; read "
+                    "those dynasties again: python scripts\\vamsa_findings.py --dynasty %s --again --yes, then --report "
+                    "and --approve / --drop" % (len(HELD), ", ".join(ks), ",".join(ks)))
     if "aliases" in got.get("features_waiting", []):   # GENEALOGY_HEAL_2026_11_10
         wait.append("the epithets wait (Kaunteya = Arjuna): paste docs\\cloud\\C26_index_aliases_2026-11-10.sql in one "
                     "paste, then python scripts\\index_sync.py --apply")

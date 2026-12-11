@@ -280,5 +280,127 @@
    "status": "approved",
    "reviewed_at": "2026-11-19T15:18:23"
   }
- ]
+ ],
+ "gens": [
+  {
+   "gen": 0,
+   "name": "Druhyu",
+   "status": "agree",
+   "refs": {}
+  },
+  {
+   "gen": 1,
+   "name": "Babhru",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.23.14",
+    "vip4": "ViP 4,17.1",
+    "vipc4": "ViPc 4,17.1"
+   }
+  },
+  {
+   "gen": 2,
+   "name": "Setu",
+   "status": "most",
+   "refs": {
+    "agni": "AgP 276.4",
+    "bhp9": "BhP 9.23.14",
+    "bndp2": "BndP 2,74.7",
+    "brahma": "BrP 13.148",
+    "garuda1": "GarP 1,139.66",
+    "hv": "HV 23.130",
+    "matsya": "MatsP 48.6",
+    "vip4": "ViP 4,17.2",
+    "vipc4": "ViPc 4,17.2"
+   }
+  },
+  {
+   "gen": 3,
+   "name": "Ārabdha",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.23.15",
+    "bndp2": "BndP 2,74.7",
+    "brahma": "BrP 13.149",
+    "garuda1": "GarP 1,139.66",
+    "hv": "HV 23.130",
+    "matsya": "MatsP 48.6",
+    "vipc4": "ViPc 4,17.2"
+   }
+  },
+  {
+   "gen": 4,
+   "name": "Gāndhāra",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.23.15",
+    "bndp2": "BndP 2,74.9",
+    "brahma": "BrP 13.150",
+    "garuda1": "GarP 1,139.67",
+    "hv": "HV 23.132",
+    "matsya": "MatsP 48.6",
+    "vipc4": "ViPc 4,17.2"
+   }
+  },
+  {
+   "gen": 5,
+   "name": "Dharma",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.23.15",
+    "bndp2": "BndP 2,74.10",
+    "garuda1": "GarP 1,139.67",
+    "matsya": "MatsP 48.8",
+    "vipc4": "ViPc 4,17.2"
+   }
+  },
+  {
+   "gen": 6,
+   "name": "Dhṛta",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.23.15",
+    "bndp2": "BndP 2,74.10"
+   }
+  },
+  {
+   "gen": 7,
+   "name": "Ghṛta",
+   "status": "most",
+   "refs": {
+    "bhp9": "BhP 9.23.15",
+    "garuda1": "GarP 1,139.67",
+    "matsya": "MatsP 48.8"
+   }
+  },
+  {
+   "gen": 8,
+   "name": "Durdama",
+   "status": "differ",
+   "refs": {
+    "bhp9": "BhP 9.23.15",
+    "bndp2": "BndP 2,74.11",
+    "garuda1": "GarP 1,139.67",
+    "matsya": "MatsP 48.8"
+   }
+  },
+  {
+   "gen": 9,
+   "name": "Prācetasa",
+   "status": "most",
+   "refs": {
+    "agni": "AgP 276.4",
+    "bhp9": "BhP 9.23.15",
+    "bndp2": "BndP 2,74.11",
+    "garuda1": "GarP 1,139.68",
+    "matsya": "MatsP 48.8",
+    "vip4": "ViP 4,17.3"
+   }
+  }
+ ],
+ "aligned_at": "2026-11-17T23:34:37",
+ "pinned": {
+  "at": "2026-12-11T14:14:11",
+  "by": "the alignment before the reading"
+ }
 }

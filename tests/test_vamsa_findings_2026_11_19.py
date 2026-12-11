@@ -199,7 +199,7 @@ class TheV2(unittest.TestCase):
         self.assertEqual((fs[0]["status"], len(fs[0]["warnings"])), ("proposed", 1), "a warning is not a refusal")
 
     def test_the_rules(self):
-        self.assertEqual(F.PROMPT_VERSION, "vamsa-findings-v2")
+        self.assertIn(F.PROMPT_VERSION, ("vamsa-findings-v2", "vamsa-findings-v3"))   # VAMSA_FINDINGS_PIN_2026_12_11: v3
         for k in ("only when you cite at least one of its verses", 'never say that a scholar "only" or "never"',
                   "the two names are one person"):
             self.assertIn(k, F.SYSTEM, k)

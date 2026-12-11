@@ -2,6 +2,9 @@
 # -*- coding: ascii -*-
 """
 vamsa_align.py  (2026-11-17)  VAMSA_ALIGN_2026_11_17   (G6c: one dynasty, generation by generation, across the works)
+VAMSA_ALIGN_FIX_2026_12_11: a name the other works give letter for letter goes before one only like it (Kurma's Yayati,
+not his brother Ayati), and a line's last names, after the last name it shares, stand next to it (Brahmanda's Samksheya,
+Kunti's son), not at the dynasty's end.
 
 Asked on 15 Nov: "authoritative genealogies of these kings ... and then use our own corelations to add to and/or comment
 on the inferences". vamsa_read.py (G5a, G6a, G6b) reads each work's genealogical chapters into kinship statements, checks
@@ -212,28 +215,34 @@ def line_from(anchor: str, ps: dict, kids: dict, prefer=(), father: str = "") ->
     hit = {}
 
     def named(k):
+        # VAMSA_ALIGN_FIX_2026_12_11: (names shared, of them the same letters); a line is chosen by the names shared,
+        # then its length, then the names given letter for letter, then the key: only a tie of the first two changes.
+        # Kurma 1,21.4 gives Nahusa six sons, Yayati and Ayati among them, neither with a son there; both were "shared"
+        # (Ayati is Yayati at 0.91) and the tie went to Ayati by his key.
         if k not in hit:
             n = nkey(k[5:] if k.startswith("root:") else ps[k]["name"])
-            hit[k] = 1 if n and (n in pk or any(ratio(n, x) >= SAME for x in pk)) else 0
+            hit[k] = (1, 1) if n and n in pk else (1, 0) if n and any(ratio(n, x) >= SAME for x in pk) else (0, 0)
         return hit[k]
     memo = {}
 
     def down(k):
         if k not in memo:
-            memo[k] = (0, [k])    # a guard: no person is his own ancestor (vamsa_read.persons sees to it too)
-            best = (0, [])
+            memo[k] = ((0, 0), [k])    # a guard: no person is his own ancestor (vamsa_read.persons sees to it too)
+            best = ((0, 0), [])
             for c in kids.get(k, ()):
                 got = down(c)
-                if (got[0], len(got[1]), c) > (best[0], len(best[1]), best[1][0] if best[1] else ""):
+                if (got[0][0], len(got[1]), got[0][1], c) > (best[0][0], len(best[1]), best[0][1],
+                                                              best[1][0] if best[1] else ""):
                     best = got
-            memo[k] = (best[0] + named(k), [k] + best[1])
+            nm = named(k)
+            memo[k] = ((best[0][0] + nm[0], best[0][1] + nm[1]), [k] + best[1])
         return memo[k]
     ak = nkey(anchor)
     starts = [k for k, p in ps.items() if nkey(p["name"]) == ak and (not father or father_is(father, p["father"]))]
     starts += [r for r in kids if r.startswith("root:") and nkey(r[5:]) == ak]
     if not starts:
         return []
-    best = max((down(k) for k in starts), key=lambda g: (g[0], len(g[1]), g[1][0]))[1]
+    best = max((down(k) for k in starts), key=lambda g: (g[0][0], len(g[1]), g[0][1], g[1][0]))[1]
     out = []
     for k in best:
         if k.startswith("root:"):
@@ -261,10 +270,18 @@ def align(a: list, b: list, eq=None) -> list:
             s = 2 if hit[i - 1][j - 1] else -1
             score[i][j] = max(score[i - 1][j - 1] + s, score[i - 1][j] - 1, score[i][j - 1] - 1)
     out, i, j = [], n, m
+    tail = True   # VAMSA_ALIGN_FIX_2026_12_11: back from the end, until the last name the two lines share
     while i > 0 or j > 0:
-        if i > 0 and j > 0 and score[i][j] == score[i - 1][j - 1] + (2 if hit[i - 1][j - 1] else -1):
+        # VAMSA_ALIGN_FIX_2026_12_11: after the last name two lines share, a gap in a goes before a mismatch of the same
+        # score, so a line's last names stand next to the last name it shares: Brahmanda 2,69.5's Samksheya, Kunti's
+        # son, stood at the line's end, seven generations down, by the tie; now he is Kunti's son, as the text says.
+        # Between two shared names the tie goes as before (a mismatch first, back from the end).
+        diag = i > 0 and j > 0 and score[i][j] == score[i - 1][j - 1] + (2 if hit[i - 1][j - 1] else -1)
+        up = i > 0 and score[i][j] == score[i - 1][j] - 1
+        if diag and (hit[i - 1][j - 1] or not (tail and up)):
+            tail = tail and not hit[i - 1][j - 1]
             out.append((i - 1, j - 1)); i -= 1; j -= 1
-        elif i > 0 and score[i][j] == score[i - 1][j] - 1:
+        elif up:
             out.append((i - 1, None)); i -= 1
         else:
             out.append((None, j - 1)); j -= 1

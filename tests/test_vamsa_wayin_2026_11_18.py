@@ -326,8 +326,10 @@ class TheAutomatonPatch(unittest.TestCase):
                 os.chdir(old)
             self.assertIn("Nothing to do", buf.getvalue())
             for rel in files:
-                if b"VAMSA_FINDINGS_SITE_2026_11_19" in (REPO / rel).read_bytes():
+                if any(m in (REPO / rel).read_bytes() for m in (b"VAMSA_FINDINGS_SITE_2026_11_19",
+                                                                 b"VAMSA_ALIGN_FIX_2026_12_11")):
                     continue   # VAMSA_FINDINGS_SITE_2026_11_19: a later patch on top; that patch's test replays it
+                    # (VAMSA_ALIGN_FIX_2026_12_11 too, on vamsa_align.py)
                 self.assertEqual((t / rel).read_bytes().replace(b"\r\n", b"\n"),
                                  (REPO / rel).read_bytes().replace(b"\r\n", b"\n"), rel)
 

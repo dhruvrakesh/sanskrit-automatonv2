@@ -324,5 +324,170 @@
    "status": "approved",
    "reviewed_at": "2026-11-19T15:18:23"
   }
- ]
+ ],
+ "gens": [
+  {
+   "gen": 0,
+   "name": "Sahasrajit",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.23.20",
+    "bndp2": "BndP 2,69.2",
+    "garuda1": "GarP 1,139.20",
+    "linga1": "LiP 1,68.2",
+    "matsya": "MatsP 43.6",
+    "vip4": "ViP 4,11.5",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 1,
+   "name": "Śatajit",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.23.21",
+    "bndp2": "BndP 2,69.3",
+    "garuda1": "GarP 1,139.21",
+    "linga1": "LiP 1,68.3",
+    "matsya": "MatsP 43.7",
+    "vip4": "ViP 4,11.6",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 2,
+   "name": "Haihaya",
+   "status": "agree",
+   "refs": {
+    "bhp9": "BhP 9.23.21",
+    "bndp2": "BndP 2,69.3",
+    "garuda1": "GarP 1,139.21",
+    "linga1": "LiP 1,68.3",
+    "matsya": "MatsP 43.8",
+    "vip4": "ViP 4,11.7",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 3,
+   "name": "Dharma",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,139.21",
+    "linga1": "LiP 1,68.4",
+    "vip4": "ViP 4,11.8",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 4,
+   "name": "Dharmanetra",
+   "status": "agree",
+   "refs": {
+    "bndp2": "BndP 2,69.4",
+    "garuda1": "GarP 1,139.22",
+    "linga1": "LiP 1,68.5",
+    "matsya": "MatsP 43.9",
+    "vip4": "ViP 4,11.8",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 5,
+   "name": "Kunti",
+   "status": "most",
+   "refs": {
+    "bndp2": "BndP 2,69.5",
+    "garuda1": "GarP 1,139.22",
+    "linga1": "LiP 1,68.5",
+    "matsya": "MatsP 43.9",
+    "vip4": "ViP 4,11.8",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 6,
+   "name": "Sāhaṃjit",
+   "status": "most",
+   "refs": {
+    "garuda1": "GarP 1,139.22",
+    "linga1": "LiP 1,68.5",
+    "matsya": "MatsP 43.9",
+    "vip4": "ViP 4,11.8",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 7,
+   "name": "Mahiṣmat",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,139.22",
+    "linga1": "LiP 1,68.6",
+    "matsya": "MatsP 43.10",
+    "vip4": "ViP 4,11.9",
+    "vipc4": "ViPc 4,11.3"
+   }
+  },
+  {
+   "gen": 8,
+   "name": "Bhadraśreṇya",
+   "status": "most",
+   "refs": {
+    "linga1": "LiP 1,68.6",
+    "matsya": "MatsP 43.10",
+    "vip4": "ViP 4,11.10",
+    "vipc4": "ViPc 4,11.4"
+   }
+  },
+  {
+   "gen": 9,
+   "name": "Durdama",
+   "status": "agree",
+   "refs": {
+    "linga1": "LiP 1,68.7",
+    "matsya": "MatsP 43.11",
+    "vip4": "ViP 4,11.10",
+    "vipc4": "ViPc 4,11.4"
+   }
+  },
+  {
+   "gen": 10,
+   "name": "Dhanaka",
+   "status": "most",
+   "refs": {
+    "linga1": "LiP 1,68.7",
+    "matsya": "MatsP 43.12",
+    "vip4": "ViP 4,11.10",
+    "vipc4": "ViPc 4,11.4"
+   }
+  },
+  {
+   "gen": 11,
+   "name": "Kṛtavīrya",
+   "status": "agree",
+   "refs": {
+    "linga1": "LiP 1,68.8",
+    "matsya": "MatsP 43.12",
+    "vip4": "ViP 4,11.10",
+    "vipc4": "ViPc 4,11.4"
+   }
+  },
+  {
+   "gen": 12,
+   "name": "Arjuna",
+   "status": "differ",
+   "refs": {
+    "bndp2": "BndP 2,69.5",
+    "linga1": "LiP 1,68.9",
+    "matsya": "MatsP 43.13",
+    "vipc4": "ViPc 4,11.4"
+   }
+  }
+ ],
+ "aligned_at": "2026-11-17T23:34:37",
+ "pinned": {
+  "at": "2026-12-11T14:14:11",
+  "by": "the alignment before the reading"
+ }
 }

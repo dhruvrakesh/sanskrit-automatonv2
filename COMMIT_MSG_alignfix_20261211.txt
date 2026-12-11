@@ -1,0 +1,17 @@
+The findings pinned to their generations; the aligner's two fixes; the checker's rules (VAMSA_FINDINGS_PIN_2026_12_11, VAMSA_ALIGN_FIX_2026_12_11, DOCS128_2026_12_11)
+
+- scripts/vamsa_findings.py (patch_vamsa_findings_pin): a reading keeps the generations it was read against ("gens",
+  "aligned_at"); --pin keeps them once for the readings of 19 Nov, only when today's alignment is theirs. v3 of the
+  prompt (no pack, ids or alignment in a finding's words); a reading of v2 stays read; the checker counts a cited
+  generation's texts and warns on the desk's own words.
+- scripts/index_sync.py: a finding whose generation or verse stands elsewhere now is held back from the site, and the
+  plan says which and why; nothing held, the rows and hashes as before.
+- scripts/vamsa_align.py (patch_vamsa_align_fix): a son the other texts name letter for letter before one only like
+  him (the Kurma's Yayati, not Ayati); a text's last kings next to the last king it shares (the Brahmanda's Samksheya,
+  Kunti's son). The patch refuses until the readings are pinned.
+- tests: test_vamsa_findings_pin_2026_12_11, test_vamsa_align_fix_2026_12_11, test_docs128_2026_12_11;
+  test_vamsa_findings_2026_11_19 and test_vamsa_wayin_2026_11_18 told of the later patches.
+- DOCS128: ASKS section 40, STATE 62, RUNBOOK "11 Dec".
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012GV6prdH83N35cbruZzgTk

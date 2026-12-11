@@ -448,5 +448,365 @@
    "status": "dropped",
    "reviewed_at": "2026-11-19T15:18:23"
   }
- ]
+ ],
+ "gens": [
+  {
+   "gen": 0,
+   "name": "Kroṣṭu",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 274.1",
+    "linga1": "LiP 1,68.2",
+    "matsya": "MatsP 43.6",
+    "vip4": "ViP 4,12.1"
+   }
+  },
+  {
+   "gen": 1,
+   "name": "Vṛjinīvat",
+   "status": "most",
+   "refs": {
+    "agni": "AgP 274.12",
+    "kurma1": "KurmP 1,23.1",
+    "linga1": "LiP 1,68.22",
+    "matsya": "MatsP 44.15",
+    "vip4": "ViP 4,12.1"
+   }
+  },
+  {
+   "gen": 2,
+   "name": "Svāti",
+   "status": "differ",
+   "refs": {
+    "agni": "AgP 274.12",
+    "garuda1": "GarP 1,139.26",
+    "kurma1": "KurmP 1,23.1",
+    "linga1": "LiP 1,68.22",
+    "matsya": "MatsP 44.16",
+    "vip4": "ViP 4,12.2"
+   }
+  },
+  {
+   "gen": 3,
+   "name": "Kuśaṅku",
+   "status": "differ",
+   "refs": {
+    "agni": "AgP 274.13",
+    "garuda1": "GarP 1,139.27",
+    "kurma1": "KurmP 1,23.1",
+    "linga1": "LiP 1,68.22",
+    "matsya": "MatsP 44.16",
+    "vip4": "ViP 4,12.2"
+   }
+  },
+  {
+   "gen": 4,
+   "name": "Citraratha",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 274.13",
+    "garuda1": "GarP 1,139.27",
+    "kurma1": "KurmP 1,23.2",
+    "linga1": "LiP 1,68.24",
+    "matsya": "MatsP 44.17",
+    "vip4": "ViP 4,12.2"
+   }
+  },
+  {
+   "gen": 5,
+   "name": "Śaśabindu",
+   "status": "agree",
+   "refs": {
+    "agni": "AgP 274.13",
+    "garuda1": "GarP 1,139.27",
+    "kurma1": "KurmP 1,23.2",
+    "linga1": "LiP 1,68.24",
+    "matsya": "MatsP 44.18",
+    "vip4": "ViP 4,12.3"
+   }
+  },
+  {
+   "gen": 6,
+   "name": "Pṛthuyaśas",
+   "status": "one",
+   "refs": {
+    "kurma1": "KurmP 1,23.3"
+   }
+  },
+  {
+   "gen": 7,
+   "name": "Pṛthukarman",
+   "status": "one",
+   "refs": {
+    "kurma1": "KurmP 1,23.3"
+   }
+  },
+  {
+   "gen": 8,
+   "name": "Pṛthujaya",
+   "status": "one",
+   "refs": {
+    "kurma1": "KurmP 1,23.3"
+   }
+  },
+  {
+   "gen": 9,
+   "name": "Pṛthukīrti",
+   "status": "one",
+   "refs": {
+    "kurma1": "KurmP 1,23.4"
+   }
+  },
+  {
+   "gen": 10,
+   "name": "Anantaka",
+   "status": "differ",
+   "refs": {
+    "kurma1": "KurmP 1,23.4",
+    "linga1": "LiP 1,68.26"
+   }
+  },
+  {
+   "gen": 11,
+   "name": "Pṛthuśravas",
+   "status": "most",
+   "refs": {
+    "garuda1": "GarP 1,139.28",
+    "kurma1": "KurmP 1,23.4",
+    "linga1": "LiP 1,68.27"
+   }
+  },
+  {
+   "gen": 12,
+   "name": "Dhṛti",
+   "status": "differ",
+   "refs": {
+    "garuda1": "GarP 1,139.29",
+    "kurma1": "KurmP 1,23.4",
+    "linga1": "LiP 1,68.27"
+   }
+  },
+  {
+   "gen": 13,
+   "name": "Uśanas",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,139.29",
+    "kurma1": "KurmP 1,23.5",
+    "linga1": "LiP 1,68.27"
+   }
+  },
+  {
+   "gen": 14,
+   "name": "Siteṣu",
+   "status": "agree",
+   "refs": {
+    "kurma1": "KurmP 1,23.5",
+    "linga1": "LiP 1,68.28"
+   }
+  },
+  {
+   "gen": 15,
+   "name": "Maruta",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.29"
+   }
+  },
+  {
+   "gen": 16,
+   "name": "Kambalabarhis",
+   "status": "differ",
+   "refs": {
+    "garuda1": "GarP 1,139.29",
+    "linga1": "LiP 1,68.29"
+   }
+  },
+  {
+   "gen": 17,
+   "name": "Rukmakavaca",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,139.29",
+    "kurma1": "KurmP 1,23.5",
+    "linga1": "LiP 1,68.30"
+   }
+  },
+  {
+   "gen": 18,
+   "name": "Parāvṛt",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.32"
+   }
+  },
+  {
+   "gen": 19,
+   "name": "Jyāmagha",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,139.30",
+    "linga1": "LiP 1,68.33"
+   }
+  },
+  {
+   "gen": 20,
+   "name": "Vidarbha",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,139.30",
+    "linga1": "LiP 1,68.38"
+   }
+  },
+  {
+   "gen": 21,
+   "name": "Kratha",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,139.31",
+    "linga1": "LiP 1,68.38"
+   }
+  },
+  {
+   "gen": 22,
+   "name": "Kunti",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.41"
+   }
+  },
+  {
+   "gen": 23,
+   "name": "Vṛta",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.41"
+   }
+  },
+  {
+   "gen": 24,
+   "name": "Raṇadhṛṣṭa",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.41"
+   }
+  },
+  {
+   "gen": 25,
+   "name": "Nidhṛti",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.42"
+   }
+  },
+  {
+   "gen": 26,
+   "name": "Daśārha",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.42"
+   }
+  },
+  {
+   "gen": 27,
+   "name": "Vyāpta",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.43"
+   }
+  },
+  {
+   "gen": 28,
+   "name": "Jīmūta",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.43"
+   }
+  },
+  {
+   "gen": 29,
+   "name": "Vikṛti",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.43"
+   }
+  },
+  {
+   "gen": 30,
+   "name": "Bhīmaratha",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.43"
+   }
+  },
+  {
+   "gen": 31,
+   "name": "Navaratha",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.44"
+   }
+  },
+  {
+   "gen": 32,
+   "name": "Dṛḍharatha",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.45"
+   }
+  },
+  {
+   "gen": 33,
+   "name": "Śakuni",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.45"
+   }
+  },
+  {
+   "gen": 34,
+   "name": "Karambha",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.45"
+   }
+  },
+  {
+   "gen": 35,
+   "name": "Devarāta",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.45"
+   }
+  },
+  {
+   "gen": 36,
+   "name": "Devarāti",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.46"
+   }
+  },
+  {
+   "gen": 37,
+   "name": "Devakṣatra",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.46"
+   }
+  },
+  {
+   "gen": 38,
+   "name": "Madhu",
+   "status": "one",
+   "refs": {
+    "linga1": "LiP 1,68.47"
+   }
+  }
+ ],
+ "aligned_at": "2026-11-17T23:34:37",
+ "pinned": {
+  "at": "2026-12-11T14:14:11",
+  "by": "the alignment before the reading"
+ }
 }

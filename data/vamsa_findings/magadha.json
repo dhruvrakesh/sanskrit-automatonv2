@@ -195,5 +195,123 @@
    "status": "dropped",
    "reviewed_at": "2026-11-19T15:18:24"
   }
- ]
+ ],
+ "gens": [
+  {
+   "gen": 0,
+   "name": "Bṛhadratha",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,140.27",
+    "hv": "HV 23.110",
+    "matsya": "MatsP 50.26",
+    "vip4": "ViP 4,19.81",
+    "vipc4": "ViPc 4,19.17"
+   }
+  },
+  {
+   "gen": 1,
+   "name": "Kuśāgra",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,140.27",
+    "hv": "HV 23.110",
+    "matsya": "MatsP 50.28",
+    "vip4": "ViP 4,19.82",
+    "vipc4": "ViPc 4,19.17"
+   }
+  },
+  {
+   "gen": 2,
+   "name": "Ṛṣabha",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,140.27",
+    "hv": "HV 23.110",
+    "matsya": "MatsP 50.29",
+    "vip4": "ViP 4,19.82",
+    "vipc4": "ViPc 4,19.17"
+   }
+  },
+  {
+   "gen": 3,
+   "name": "Puṣpavat",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,140.28",
+    "vip4": "ViP 4,19.82",
+    "vipc4": "ViPc 4,19.17"
+   }
+  },
+  {
+   "gen": 4,
+   "name": "Satyahita",
+   "status": "agree",
+   "refs": {
+    "garuda1": "GarP 1,140.28",
+    "hv": "HV 23.110",
+    "vip4": "ViP 4,19.82",
+    "vipc4": "ViPc 4,19.17"
+   }
+  },
+  {
+   "gen": 5,
+   "name": "Ūrja",
+   "status": "one",
+   "refs": {
+    "hv": "HV 23.110"
+   }
+  },
+  {
+   "gen": 6,
+   "name": "Saṃbhava",
+   "status": "one",
+   "refs": {
+    "hv": "HV 23.110"
+   }
+  },
+  {
+   "gen": 7,
+   "name": "Jarāsaṃdha",
+   "status": "one",
+   "refs": {
+    "hv": "HV 23.110"
+   }
+  },
+  {
+   "gen": 8,
+   "name": "Sahadeva",
+   "status": "one",
+   "refs": {
+    "hv": "HV 23.110"
+   }
+  },
+  {
+   "gen": 9,
+   "name": "Sudhanvan",
+   "status": "most",
+   "refs": {
+    "garuda1": "GarP 1,140.28",
+    "hv": "HV 23.110",
+    "vip4": "ViP 4,19.82",
+    "vipc4": "ViPc 4,19.17"
+   }
+  },
+  {
+   "gen": 10,
+   "name": "Śrutadharma",
+   "status": "differ",
+   "refs": {
+    "garuda1": "GarP 1,140.28",
+    "hv": "HV 23.110",
+    "vip4": "ViP 4,19.82",
+    "vipc4": "ViPc 4,19.17"
+   }
+  }
+ ],
+ "aligned_at": "2026-11-17T23:34:37",
+ "pinned": {
+  "at": "2026-12-11T14:14:11",
+  "by": "the alignment before the reading"
+ }
 }
