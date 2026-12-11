@@ -26,6 +26,7 @@ class TheDocs(unittest.TestCase):
     def test_section_41(self):
         t = self.text("docs/ASKS_2026-10-22.md")
         s = t[t.index("## 41. 11 Dec, evening"):]
+        s = s[:s.index("\n## 42.")] if "\n## 42." in s else s   # DOCS130_2026_12_11: section 42 follows
         self.assertIn("**Done in full? No.**", s)
         self.assertEqual(s.count("\n| 11 Dec |"), 7)
         for k in ("68a32f1", "6024a6a", "$200.00", "solar finding 5", "SA_CLAUDE_CREDIT_EXPIRES"):

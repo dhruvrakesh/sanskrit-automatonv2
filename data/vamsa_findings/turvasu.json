@@ -1,25 +1,33 @@
 {
  "mark": "VAMSA_FINDINGS_2026_11_19",
  "dynasty": "turvasu",
- "prompt_version": "vamsa-findings-v2",
+ "prompt_version": "vamsa-findings-v3",
  "model": "claude-sonnet-5-5",
  "effort": "medium",
  "pack": {
   "generations": 14,
   "raychaudhuri": 4,
   "law": 6,
-  "chars": 4937,
-  "digest": "3708a2e22d35f9a57130a041ff25dc33"
+  "chars": 4913,
+  "digest": "cb2d9c5c8c4542ea8fcb558a3cf70089"
  },
  "ids": {
   "g:0": {
-   "kind": "text"
+   "kind": "text",
+   "works": []
   },
   "pi:21999": {
    "kind": "index"
   },
   "g:1": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni",
+    "bndp2",
+    "brahma",
+    "hv",
+    "vipc4"
+   ]
   },
   "pi:28669": {
    "kind": "index"
@@ -40,7 +48,15 @@
    "kind": "text"
   },
   "g:2": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni",
+    "bndp2",
+    "brahma",
+    "hv",
+    "matsya",
+    "vipc4"
+   ]
   },
   "pi:20820": {
    "kind": "index"
@@ -49,13 +65,29 @@
    "kind": "text"
   },
   "g:3": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni",
+    "bndp2",
+    "brahma",
+    "hv",
+    "matsya",
+    "vipc4"
+   ]
   },
   "pi:22178": {
    "kind": "index"
   },
   "g:4": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni",
+    "bndp2",
+    "brahma",
+    "hv",
+    "matsya",
+    "vipc4"
+   ]
   },
   "v:bndp2:BndP 2,74.2": {
    "kind": "text"
@@ -70,7 +102,15 @@
    "kind": "text"
   },
   "g:5": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni",
+    "bndp2",
+    "brahma",
+    "hv",
+    "matsya",
+    "vipc4"
+   ]
   },
   "pi:26725": {
    "kind": "index"
@@ -79,7 +119,12 @@
    "kind": "text"
   },
   "g:6": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni",
+    "bndp2",
+    "vipc4"
+   ]
   },
   "pi:22596": {
    "kind": "index"
@@ -88,7 +133,11 @@
    "kind": "text"
   },
   "g:7": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni",
+    "bndp2"
+   ]
   },
   "pi:32020": {
    "kind": "index"
@@ -97,19 +146,36 @@
    "kind": "text"
   },
   "g:8": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni",
+    "bndp2"
+   ]
   },
   "pi:17676": {
    "kind": "index"
   },
   "g:9": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni",
+    "bndp2"
+   ]
+  },
+  "pi:24231": {
+   "kind": "index"
   },
   "v:agni:AgP 276.3": {
    "kind": "text"
   },
-  "g:10": {
+  "v:bndp2:BndP 2,74.6": {
    "kind": "text"
+  },
+  "g:10": {
+   "kind": "text",
+   "works": [
+    "agni"
+   ]
   },
   "pi:23007": {
    "kind": "index"
@@ -118,25 +184,28 @@
    "kind": "text"
   },
   "g:11": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni"
+   ]
   },
   "pi:20961": {
    "kind": "index"
   },
   "g:12": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni"
+   ]
   },
   "v:agni:AgP 276.5": {
    "kind": "text"
   },
   "g:13": {
-   "kind": "text"
-  },
-  "pi:24231": {
-   "kind": "index"
-  },
-  "v:bndp2:BndP 2,74.6": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "agni"
+   ]
   },
   "r:phai1923:108:8": {
    "kind": "raychaudhuri",
@@ -179,106 +248,7 @@
    "page": "80"
   }
  },
- "at": "2026-11-19T12:52:42",
- "reply": "{\"findings\":[{\"kind\":\"disagreement\",\"text\":\"The third generation after Gobhānu has a different name in each text. Agni gives Traiśāni, the Harivaṃśa Triśānu, the Brahmapurāṇa Aiśānu, the Brahmāṇḍa Strisānu and the Matsya Trisāri. The Viṣṇupurāṇa critical edition gives Traiśānu, and the Index lists the person as Trisānu with the same father. The sources agree on the position in the line but not on the spelling.\",\"cites\":[\"g:3\",\"v:agni:AgP 276.1\",\"v:hv:HV 23.123\",\"v:brahma:BrP 13.142\",\"v:bndp2:BndP 2,74.1\",\"v:matsya:MatsP 48.1\",\"v:vipc4:ViPc 4,16.2\",\"pi:22178\"]},{\"kind\":\"agreement\",\"text\":\"Agni, the Brahmāṇḍa, the Brahmapurāṇa, the Harivaṃśa and the Viṣṇupurāṇa all make Marutta the son of Karandhama, and the Index records a Marutta (II) with the same father. This stretch of the line is stable across the texts.\",\"cites\":[\"g:5\",\"v:agni:AgP 276.2\",\"v:bndp2:BndP 2,74.2\",\"v:brahma:BrP 13.143\",\"v:hv:HV 23.124\",\"v:vipc4:ViPc 4,16.2\",\"pi:26725\"]},{\"kind\":\"open_question\",\"text\":\"Raychaudhuri and Law both attach Marutta's consecration and his sacrifice with Saṃvartta to this Marutta. Is the Marutta of the Turvasu line the same king as the sacrificer they describe? The Index numbers this Marutta as II, which suggests there is more than one king of that name.\",\"cites\":[\"g:5\",\"pi:26725\",\"r:phai1923:108:8\",\"l:6432\",\"l:6434\"]},{\"kind\":\"disagreement\",\"text\":\"After Duṣmanta the texts diverge. Agni continues with Varūtha, then Gāṇḍīra, and on to Gāndhāra. The Brahmāṇḍa names Sarūpya, then Āṇḍīra, and ends with a list of Pāṇḍya, Kerala, Cola and Kulya. Agni instead gives Pracetas, and the Matsya gives Bharata, at the end of the line.\",\"cites\":[\"g:7\",\"g:8\",\"g:13\",\"v:agni:AgP 276.2\",\"v:bndp2:BndP 2,74.5\",\"v:bndp2:BndP 2,74.6\",\"v:agni:AgP 276.5\",\"v:matsya:MatsP 48.2\"]},{\"kind\":\"open_question\",\"text\":\"The Brahmāṇḍa and the Viṣṇupurāṇa describe Duṣmanta (Duṣkanta, Duṣyanta) as taking the Paurava as his son. Does this mean the Turvasu line was absorbed into the Pūru line? The Index has no father listed for Duṣkanta, and the pack does not settle the question.\",\"cites\":[\"g:6\",\"v:bndp2:BndP 2,74.3\",\"v:vipc4:ViPc 4,16.2\",\"pi:22596\"]}]}",
- "stop": "end_turn",
- "cost_usd": 0.01807,
- "tokens": {
-  "input": 3682,
-  "cache_write": 0,
-  "cache_read": 0,
-  "output": 1071,
-  "thinking": 0
- },
- "findings": [
-  {
-   "n": 1,
-   "kind": "disagreement",
-   "text": "The third generation after Gobhānu has a different name in each text. Agni gives Traiśāni, the Harivaṃśa Triśānu, the Brahmapurāṇa Aiśānu, the Brahmāṇḍa Strisānu and the Matsya Trisāri. The Viṣṇupurāṇa critical edition gives Traiśānu, and the Index lists the person as Trisānu with the same father. The sources agree on the position in the line but not on the spelling.",
-   "cites": [
-    "g:3",
-    "v:agni:AgP 276.1",
-    "v:hv:HV 23.123",
-    "v:brahma:BrP 13.142",
-    "v:bndp2:BndP 2,74.1",
-    "v:matsya:MatsP 48.1",
-    "v:vipc4:ViPc 4,16.2",
-    "pi:22178"
-   ],
-   "problems": [],
-   "warnings": [],
-   "status": "dropped",
-   "reviewed_at": "2026-11-19T15:18:23"
-  },
-  {
-   "n": 2,
-   "kind": "agreement",
-   "text": "Agni, the Brahmāṇḍa, the Brahmapurāṇa, the Harivaṃśa and the Viṣṇupurāṇa all make Marutta the son of Karandhama, and the Index records a Marutta (II) with the same father. This stretch of the line is stable across the texts.",
-   "cites": [
-    "g:5",
-    "v:agni:AgP 276.2",
-    "v:bndp2:BndP 2,74.2",
-    "v:brahma:BrP 13.143",
-    "v:hv:HV 23.124",
-    "v:vipc4:ViPc 4,16.2",
-    "pi:26725"
-   ],
-   "problems": [],
-   "warnings": [],
-   "status": "approved",
-   "reviewed_at": "2026-11-19T15:18:23"
-  },
-  {
-   "n": 3,
-   "kind": "open_question",
-   "text": "Raychaudhuri and Law both attach Marutta's consecration and his sacrifice with Saṃvartta to this Marutta. Is the Marutta of the Turvasu line the same king as the sacrificer they describe? The Index numbers this Marutta as II, which suggests there is more than one king of that name.",
-   "cites": [
-    "g:5",
-    "pi:26725",
-    "r:phai1923:108:8",
-    "l:6432",
-    "l:6434"
-   ],
-   "problems": [],
-   "warnings": [],
-   "status": "dropped",
-   "reviewed_at": "2026-11-19T15:18:23"
-  },
-  {
-   "n": 4,
-   "kind": "disagreement",
-   "text": "After Duṣmanta the texts diverge. Agni continues with Varūtha, then Gāṇḍīra, and on to Gāndhāra. The Brahmāṇḍa names Sarūpya, then Āṇḍīra, and ends with a list of Pāṇḍya, Kerala, Cola and Kulya. Agni instead gives Pracetas, and the Matsya gives Bharata, at the end of the line.",
-   "cites": [
-    "g:7",
-    "g:8",
-    "g:13",
-    "v:agni:AgP 276.2",
-    "v:bndp2:BndP 2,74.5",
-    "v:bndp2:BndP 2,74.6",
-    "v:agni:AgP 276.5",
-    "v:matsya:MatsP 48.2"
-   ],
-   "problems": [],
-   "warnings": [],
-   "status": "dropped",
-   "reviewed_at": "2026-11-19T15:18:23"
-  },
-  {
-   "n": 5,
-   "kind": "open_question",
-   "text": "The Brahmāṇḍa and the Viṣṇupurāṇa describe Duṣmanta (Duṣkanta, Duṣyanta) as taking the Paurava as his son. Does this mean the Turvasu line was absorbed into the Pūru line? The Index has no father listed for Duṣkanta, and the pack does not settle the question.",
-   "cites": [
-    "g:6",
-    "v:bndp2:BndP 2,74.3",
-    "v:vipc4:ViPc 4,16.2",
-    "pi:22596"
-   ],
-   "problems": [],
-   "warnings": [],
-   "status": "dropped",
-   "reviewed_at": "2026-11-19T15:18:23"
-  }
- ],
+ "at": "2026-12-11T17:40:06",
  "gens": [
   {
    "gen": 0,
@@ -340,12 +310,13 @@
   {
    "gen": 5,
    "name": "Marutta",
-   "status": "agree",
+   "status": "most",
    "refs": {
     "agni": "AgP 276.2",
     "bndp2": "BndP 2,74.2",
     "brahma": "BrP 13.143",
     "hv": "HV 23.124",
+    "matsya": "MatsP 48.2",
     "vipc4": "ViPc 4,16.2"
    }
   },
@@ -380,9 +351,10 @@
   {
    "gen": 9,
    "name": "Gāndhāra",
-   "status": "one",
+   "status": "differ",
    "refs": {
-    "agni": "AgP 276.3"
+    "agni": "AgP 276.3",
+    "bndp2": "BndP 2,74.6"
    }
   },
   {
@@ -412,17 +384,102 @@
   {
    "gen": 13,
    "name": "Pracetas",
-   "status": "differ",
+   "status": "one",
    "refs": {
-    "agni": "AgP 276.5",
-    "bndp2": "BndP 2,74.6",
-    "matsya": "MatsP 48.2"
+    "agni": "AgP 276.5"
    }
   }
  ],
- "aligned_at": "2026-11-17T23:34:37",
- "pinned": {
-  "at": "2026-12-11T14:14:11",
-  "by": "the alignment before the reading"
- }
+ "aligned_at": "2026-12-11T16:58:10",
+ "reply": "{\"findings\":[{\"kind\":\"disagreement\",\"text\":\"The sons of Gobhānu are named differently across the texts. The Agnipurana has Traiśāni, the Harivamsa Triśānu, the Brahmapurana Aiśānu and the Visnupurana Traiśānu. The Brahmandapurana gives Strisānu and the Matsyapurana Trisāri. The Index lists this figure as Trisānu. The names look like variants of one figure, but the spellings do not agree.\",\"cites\":[\"v:agni:AgP 276.1\",\"v:hv:HV 23.123\",\"v:brahma:BrP 13.142\",\"v:vipc4:ViPc 4,16.2\",\"v:bndp2:BndP 2,74.1\",\"v:matsya:MatsP 48.1\",\"pi:22178\"]},{\"kind\":\"disagreement\",\"text\":\"The Matsyapurana puts Bharata where the Agnipurana, Brahmandapurana, Brahmapurana, Harivamsa and Visnupurana put Marutta, as the son of Karandhama. So one text gives a different successor at this point in the line.\",\"cites\":[\"v:matsya:MatsP 48.2\",\"v:agni:AgP 276.2\",\"v:hv:HV 23.124\",\"v:brahma:BrP 13.143\",\"v:bndp2:BndP 2,74.2\",\"v:vipc4:ViPc 4,16.2\"]},{\"kind\":\"disagreement\",\"text\":\"After Duṣmanta the Agnipurana and the Brahmandapurana diverge. The Agnipurana gives Varūtha, then Gāṇḍīra, then Gāndhāra. The Brahmandapurana gives Sarūpya, then Āṇḍīra, then four sons who bear the Pāṇḍya, Kerala, Cola and Kulya names. The Index follows the Brahmandapurana forms. The same names may be recorded in two quite different ways, as individual kings or as a set of peoples.\",\"cites\":[\"v:agni:AgP 276.2\",\"v:agni:AgP 276.3\",\"v:bndp2:BndP 2,74.5\",\"v:bndp2:BndP 2,74.6\",\"pi:32020\",\"pi:17676\",\"pi:24231\"]},{\"kind\":\"agreement\",\"text\":\"Several texts say that Duṣmanta (Duṣkanta, Duṣyanta) belongs to this line, and the Brahmandapurana and Visnupurana say he was taken as a son and was a Paurava. The Index records him without a father. This fits a tradition in which a Turvasu king took a Paurava as his successor, but the Index does not show how he was related to the earlier kings.\",\"cites\":[\"v:bndp2:BndP 2,74.3\",\"v:vipc4:ViPc 4,16.2\",\"v:agni:AgP 276.2\",\"pi:22596\"]},{\"kind\":\"open_question\",\"text\":\"Is the Marutta of this Turvasu line the same man as the king whom Raychaudhuri says was consecrated with the Aindra Mahabhisheka, and whom Law describes as having Saṃvartta perform his sacrifice? The Purana verses say only that he was Karandhama's son. The scholars' accounts add no link to this line. The Index also lists a Marutta (II) as son of Karandhama, so a different king of the same name remains possible.\",\"cites\":[\"v:hv:HV 23.124\",\"pi:26725\",\"r:phai1923:108:8\",\"l:6432\",\"l:6434\"]}]}",
+ "stop": "end_turn",
+ "cost_usd": 0.01887,
+ "tokens": {
+  "input": 3739,
+  "cache_write": 0,
+  "cache_read": 0,
+  "output": 1139,
+  "thinking": 0
+ },
+ "findings": [
+  {
+   "n": 1,
+   "kind": "disagreement",
+   "text": "The sons of Gobhānu are named differently across the texts. The Agnipurana has Traiśāni, the Harivamsa Triśānu, the Brahmapurana Aiśānu and the Visnupurana Traiśānu. The Brahmandapurana gives Strisānu and the Matsyapurana Trisāri. The Index lists this figure as Trisānu. The names look like variants of one figure, but the spellings do not agree.",
+   "cites": [
+    "v:agni:AgP 276.1",
+    "v:hv:HV 23.123",
+    "v:brahma:BrP 13.142",
+    "v:vipc4:ViPc 4,16.2",
+    "v:bndp2:BndP 2,74.1",
+    "v:matsya:MatsP 48.1",
+    "pi:22178"
+   ],
+   "problems": [],
+   "warnings": [],
+   "status": "proposed"
+  },
+  {
+   "n": 2,
+   "kind": "disagreement",
+   "text": "The Matsyapurana puts Bharata where the Agnipurana, Brahmandapurana, Brahmapurana, Harivamsa and Visnupurana put Marutta, as the son of Karandhama. So one text gives a different successor at this point in the line.",
+   "cites": [
+    "v:matsya:MatsP 48.2",
+    "v:agni:AgP 276.2",
+    "v:hv:HV 23.124",
+    "v:brahma:BrP 13.143",
+    "v:bndp2:BndP 2,74.2",
+    "v:vipc4:ViPc 4,16.2"
+   ],
+   "problems": [],
+   "warnings": [],
+   "status": "proposed"
+  },
+  {
+   "n": 3,
+   "kind": "disagreement",
+   "text": "After Duṣmanta the Agnipurana and the Brahmandapurana diverge. The Agnipurana gives Varūtha, then Gāṇḍīra, then Gāndhāra. The Brahmandapurana gives Sarūpya, then Āṇḍīra, then four sons who bear the Pāṇḍya, Kerala, Cola and Kulya names. The Index follows the Brahmandapurana forms. The same names may be recorded in two quite different ways, as individual kings or as a set of peoples.",
+   "cites": [
+    "v:agni:AgP 276.2",
+    "v:agni:AgP 276.3",
+    "v:bndp2:BndP 2,74.5",
+    "v:bndp2:BndP 2,74.6",
+    "pi:32020",
+    "pi:17676",
+    "pi:24231"
+   ],
+   "problems": [],
+   "warnings": [],
+   "status": "proposed"
+  },
+  {
+   "n": 4,
+   "kind": "agreement",
+   "text": "Several texts say that Duṣmanta (Duṣkanta, Duṣyanta) belongs to this line, and the Brahmandapurana and Visnupurana say he was taken as a son and was a Paurava. The Index records him without a father. This fits a tradition in which a Turvasu king took a Paurava as his successor, but the Index does not show how he was related to the earlier kings.",
+   "cites": [
+    "v:bndp2:BndP 2,74.3",
+    "v:vipc4:ViPc 4,16.2",
+    "v:agni:AgP 276.2",
+    "pi:22596"
+   ],
+   "problems": [],
+   "warnings": [],
+   "status": "proposed"
+  },
+  {
+   "n": 5,
+   "kind": "open_question",
+   "text": "Is the Marutta of this Turvasu line the same man as the king whom Raychaudhuri says was consecrated with the Aindra Mahabhisheka, and whom Law describes as having Saṃvartta perform his sacrifice? The Purana verses say only that he was Karandhama's son. The scholars' accounts add no link to this line. The Index also lists a Marutta (II) as son of Karandhama, so a different king of the same name remains possible.",
+   "cites": [
+    "v:hv:HV 23.124",
+    "pi:26725",
+    "r:phai1923:108:8",
+    "l:6432",
+    "l:6434"
+   ],
+   "problems": [],
+   "warnings": [],
+   "status": "proposed"
+  }
+ ]
 }

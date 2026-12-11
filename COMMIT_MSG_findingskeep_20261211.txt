@@ -1,0 +1,11 @@
+Reading a dynasty again keeps approved findings unless asked; the e-text-first plan (VAMSA_FINDINGS_KEEP_2026_12_11, DOCS130_2026_12_11)
+
+- scripts/vamsa_findings.py (patch_vamsa_findings_keep): --again refuses over approved findings, names them and the
+  command; --replace-approved goes on. On 11 Dec the re-read of four dynasties replaced 11 approved findings.
+- docs/GRETIL_FIRST_2026-12-11.md: translate the GRETIL texts first and keep the scan as a check: stop the waste,
+  measure each pair for translation, translate with caching and batches, release and publish, scholarly copies.
+- tests: test_vamsa_findings_keep_2026_12_11, test_docs130_2026_12_11; test_vamsa_findings_pin passes the flag.
+- DOCS130: ASKS section 42, STATE 64, RUNBOOK "11 Dec, night".
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012GV6prdH83N35cbruZzgTk

@@ -479,6 +479,18 @@ def do_run(a, packs: list, law_grams: set, client=None, con=None) -> int:
     if not todo:
         say("nothing to read: every dynasty asked for is read", "python scripts\\vamsa_findings.py --report")
         return 0
+    # VAMSA_FINDINGS_KEEP_2026_12_11: reading a dynasty again replaces all its findings, the approved ones too (on 11
+    # Dec it replaced 11 approved on 19 Nov); it goes on only when asked in so many words
+    if not getattr(a, "replace_approved", False):
+        kept = [(p["key"], sum(1 for f in stored(a.out, p["key"]).get("findings") or [] if f.get("status") == "approved"))
+                for p in todo]
+        kept = [(k, n) for k, n in kept if n]
+        if kept:
+            print("REFUSE: reading again replaces approved findings: %s (they leave the site until the new ones are "
+                  "approved)" % ", ".join("%s %d" % kn for kn in kept))
+            say("nothing sent", "python scripts\\vamsa_findings.py --dynasty %s --again --replace-approved --yes"
+                % ",".join(k for k, _n in kept))
+            return 1
     need = sum(estimate(p["counts"]["chars"], a.model) for p in todo)
     if need > a.max_usd * 1.5:
         print("REFUSE: the estimate is $%.2f, above --max-usd %.2f by half again" % (need, a.max_usd))
@@ -677,6 +689,8 @@ def main(argv=None) -> int:
     ap.add_argument("--dynasty", default="all", help="all, or keys: kuru,solar")
     ap.add_argument("--yes", action="store_true", help="read (the Claude credit); without it, the plan")
     ap.add_argument("--again", action="store_true", help="read again a dynasty already read")
+    ap.add_argument("--replace-approved", action="store_true",
+                    help="VAMSA_FINDINGS_KEEP_2026_12_11: with --again, replace a dynasty's approved findings too")
     ap.add_argument("--max-usd", type=float, default=CAP_USD)
     ap.add_argument("--model", default=MODEL)
     ap.add_argument("--effort", default=EFFORT)

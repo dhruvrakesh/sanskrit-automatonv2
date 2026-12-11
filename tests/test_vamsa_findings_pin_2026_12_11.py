@@ -167,7 +167,7 @@ class TheFailedCall(unittest.TestCase):
                 raise RuntimeError("the API is down")
         with tempfile.TemporaryDirectory() as d:
             a = types.SimpleNamespace(out=d, exports=d, model=F.MODEL, effort=F.EFFORT, max_usd=3.0, again=True,
-                                      db=":memory:")
+                                      db=":memory:", replace_approved=True)   # VAMSA_FINDINGS_KEEP_2026_12_11
             F.store(d, "kuru", {"dynasty": "kuru", "prompt_version": "vamsa-findings-v2", "findings": [finding(1, ["g:0"])]})
             con = sqlite3.connect(":memory:")
             try:

@@ -3139,3 +3139,18 @@ docs\ASKS_2026-10-22.md, section 41. In this order:
 4. `python scripts\index_sync.py --dynasty-works every`, then with `--apply`; C31's A2.
 5. Lovable: open the critical finding; never "Fix" or "Fix all"; Publish only if it offers changes; open
    /corpus/genealogies/vamsas (signed in) and /admin/desk-site.
+
+## 11 Dec, night: the guard; the credit's start; the 20 findings (VAMSA_FINDINGS_KEEP_2026_12_11, DOCS130_2026_12_11)
+
+docs\ASKS_2026-10-22.md, section 42; the plan in docs\GRETIL_FIRST_2026-12-11.md. In this order:
+
+1. `python scripts\patch_vamsa_findings_keep_2026_12_11.py --check`, then without; `python scripts\patch_docs130_2026_12_11.py
+   --check`, then without; `python -m unittest tests.test_vamsa_findings_keep_2026_12_11
+   tests.test_vamsa_findings_pin_2026_12_11 tests.test_vamsa_findings_2026_11_19 tests.test_docs130_2026_12_11`;
+   release.ps1 with COMMIT_MSG_findingskeep_20261211.txt (the dry run, then -Apply once).
+2. In .env: SA_CLAUDE_CREDIT_SINCE=2026-12-11 and SA_CLAUDE_CREDIT_USD=190; `python scripts\claude_engine.py
+   --credit` (about $190 left, until 2027-01-08).
+3. Read exports\vamsa_findings.md. The 20 proposed are solar:2-5, haihaya:1-5, turvasu:1-5 and puru:1-6; pass the
+   ones you accept to `python scripts\vamsa_findings.py --approve` and the others to `--drop` (comma-separated, as
+   solar:2,solar:3); `--report` (0 proposed); `python scripts\index_sync.py --dynasty-works every --apply`.
+4. The plan's four decisions (docs\GRETIL_FIRST_2026-12-11.md, the last section).

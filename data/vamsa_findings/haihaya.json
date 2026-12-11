@@ -1,19 +1,28 @@
 {
  "mark": "VAMSA_FINDINGS_2026_11_19",
  "dynasty": "haihaya",
- "prompt_version": "vamsa-findings-v2",
+ "prompt_version": "vamsa-findings-v3",
  "model": "claude-sonnet-5-5",
  "effort": "medium",
  "pack": {
   "generations": 13,
   "raychaudhuri": 4,
   "law": 5,
-  "chars": 6847,
-  "digest": "fe67307baad13735c592ad8400e2d332"
+  "chars": 6824,
+  "digest": "4ba355fdac3d55033f7a7765926eb25c"
  },
  "ids": {
   "g:0": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "bhp9",
+    "bndp2",
+    "garuda1",
+    "linga1",
+    "matsya",
+    "vip4",
+    "vipc4"
+   ]
   },
   "pi:32170": {
    "kind": "index"
@@ -40,7 +49,16 @@
    "kind": "text"
   },
   "g:1": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "bhp9",
+    "bndp2",
+    "garuda1",
+    "linga1",
+    "matsya",
+    "vip4",
+    "vipc4"
+   ]
   },
   "pi:30485": {
    "kind": "index"
@@ -64,7 +82,16 @@
    "kind": "text"
   },
   "g:2": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "bhp9",
+    "bndp2",
+    "garuda1",
+    "linga1",
+    "matsya",
+    "vip4",
+    "vipc4"
+   ]
   },
   "pi:33966": {
    "kind": "index"
@@ -76,7 +103,13 @@
    "kind": "text"
   },
   "g:3": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "garuda1",
+    "linga1",
+    "vip4",
+    "vipc4"
+   ]
   },
   "v:linga1:LiP 1,68.4": {
    "kind": "text"
@@ -85,7 +118,15 @@
    "kind": "text"
   },
   "g:4": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "bndp2",
+    "garuda1",
+    "linga1",
+    "matsya",
+    "vip4",
+    "vipc4"
+   ]
   },
   "pi:23031": {
    "kind": "index"
@@ -103,7 +144,15 @@
    "kind": "text"
   },
   "g:5": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "bndp2",
+    "garuda1",
+    "linga1",
+    "matsya",
+    "vip4",
+    "vipc4"
+   ]
   },
   "pi:19624": {
    "kind": "index"
@@ -112,13 +161,28 @@
    "kind": "text"
   },
   "g:6": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "bndp2",
+    "garuda1",
+    "linga1",
+    "matsya",
+    "vip4",
+    "vipc4"
+   ]
   },
   "pi:31904": {
    "kind": "index"
   },
   "g:7": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "garuda1",
+    "linga1",
+    "matsya",
+    "vip4",
+    "vipc4"
+   ]
   },
   "pi:26989": {
    "kind": "index"
@@ -133,7 +197,13 @@
    "kind": "text"
   },
   "g:8": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "linga1",
+    "matsya",
+    "vip4",
+    "vipc4"
+   ]
   },
   "pi:25905": {
    "kind": "index"
@@ -145,7 +215,13 @@
    "kind": "text"
   },
   "g:9": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "linga1",
+    "matsya",
+    "vip4",
+    "vipc4"
+   ]
   },
   "pi:22560": {
    "kind": "index"
@@ -157,7 +233,13 @@
    "kind": "text"
   },
   "g:10": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "linga1",
+    "matsya",
+    "vip4",
+    "vipc4"
+   ]
   },
   "pi:22948": {
    "kind": "index"
@@ -166,7 +248,13 @@
    "kind": "text"
   },
   "g:11": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "linga1",
+    "matsya",
+    "vip4",
+    "vipc4"
+   ]
   },
   "pi:19921": {
    "kind": "index"
@@ -175,7 +263,12 @@
    "kind": "text"
   },
   "g:12": {
-   "kind": "text"
+   "kind": "text",
+   "works": [
+    "linga1",
+    "matsya",
+    "vipc4"
+   ]
   },
   "v:linga1:LiP 1,68.9": {
    "kind": "text"
@@ -220,111 +313,7 @@
    "page": "188"
   }
  },
- "at": "2026-11-19T12:52:26",
- "reply": "{\"findings\":[{\"kind\":\"agreement\",\"text\":\"The Purana texts agree on the early line from Sahasrajit through Śatajit to Haihaya. Dharma and Dharmanetra follow in the texts that carry them, and the Index gives the same father at each step where it has an entry. In the Viṣṇu, Garuda, Linga and Matsya texts the line then runs on to Mahiṣmat.\",\"cites\":[\"g:0\",\"g:1\",\"g:2\",\"g:4\",\"g:7\",\"v:vip4:ViP 4,11.7\",\"v:garuda1:GarP 1,139.21\",\"v:linga1:LiP 1,68.3\",\"pi:33966\",\"pi:26989\"]},{\"kind\":\"disagreement\",\"text\":\"The name after Kunti differs by text. The Viṣṇu texts have Sahajit/Sāhaṃjit, the Garuda has Sāhañji, the Linga has Saṃjaya and the Matsya has Saṃhata. The Index lists a Saṃjaya under another father, so it is unclear whether this is one king under variant names or different people.\",\"cites\":[\"g:6\",\"v:vip4:ViP 4,11.8\",\"v:vipc4:ViPc 4,11.3\",\"v:garuda1:GarP 1,139.22\",\"v:linga1:LiP 1,68.5\",\"v:matsya:MatsP 43.9\",\"pi:31904\"]},{\"kind\":\"disagreement\",\"text\":\"Texts differ on who follows Kṛtavīrya. The Viṣṇu (critical edition), Linga and Matsya texts make Arjuna his son, while the Brahmāṇḍa gives Saṃkṣeya as the next name. The Linga calls the son Kārtavīrya Arjuna, and the Viṣṇu critical edition adds his seven-continent rule and thousand arms.\",\"cites\":[\"g:12\",\"v:vipc4:ViPc 4,11.4\",\"v:linga1:LiP 1,68.9\",\"v:matsya:MatsP 43.13\",\"v:bndp2:BndP 2,69.5\"]},{\"kind\":\"new_link\",\"text\":\"The Matsya text reads Rudraśreṇya where the Linga and Viṣṇu texts read Bhadraśreṇya, and likewise Kanaka where they read Dhanaka. The Index has entries for Bhadraśreṇya and Dhanaka under the same fathers, so these look like variant spellings of the same kings in one line, not separate lines.\",\"cites\":[\"g:8\",\"g:10\",\"v:matsya:MatsP 43.10\",\"v:linga1:LiP 1,68.6\",\"v:matsya:MatsP 43.12\",\"v:vip4:ViP 4,11.10\",\"pi:25905\",\"pi:22948\"]},{\"kind\":\"agreement\",\"text\":\"Raychaudhuri and Law both describe the Haihayas as five branches, but their lists differ. Raychaudhuri, citing the Matsya, names Vītihotras, Bhojas, Avantis, Kuṇḍikeras and Tālajaṅghas. Law names Vitihotra, Śāryāta, Bhoja, Āvantaya and Kuṇḍika, so Śāryāta appears in one list and Tālajaṅgha in the other.\",\"cites\":[\"r:phai1923:94:1\",\"r:phai1923:94:2\",\"l:9668\"]}]}",
- "stop": "end_turn",
- "cost_usd": 0.02136,
- "tokens": {
-  "input": 5186,
-  "cache_write": 0,
-  "cache_read": 0,
-  "output": 1099,
-  "thinking": 0
- },
- "findings": [
-  {
-   "n": 1,
-   "kind": "agreement",
-   "text": "The Purana texts agree on the early line from Sahasrajit through Śatajit to Haihaya. Dharma and Dharmanetra follow in the texts that carry them, and the Index gives the same father at each step where it has an entry. In the Viṣṇu, Garuda, Linga and Matsya texts the line then runs on to Mahiṣmat.",
-   "cites": [
-    "g:0",
-    "g:1",
-    "g:2",
-    "g:4",
-    "g:7",
-    "v:vip4:ViP 4,11.7",
-    "v:garuda1:GarP 1,139.21",
-    "v:linga1:LiP 1,68.3",
-    "pi:33966",
-    "pi:26989"
-   ],
-   "problems": [],
-   "warnings": [
-    "names the matsya but cites none of its verses"
-   ],
-   "status": "approved",
-   "reviewed_at": "2026-11-19T15:18:23"
-  },
-  {
-   "n": 2,
-   "kind": "disagreement",
-   "text": "The name after Kunti differs by text. The Viṣṇu texts have Sahajit/Sāhaṃjit, the Garuda has Sāhañji, the Linga has Saṃjaya and the Matsya has Saṃhata. The Index lists a Saṃjaya under another father, so it is unclear whether this is one king under variant names or different people.",
-   "cites": [
-    "g:6",
-    "v:vip4:ViP 4,11.8",
-    "v:vipc4:ViPc 4,11.3",
-    "v:garuda1:GarP 1,139.22",
-    "v:linga1:LiP 1,68.5",
-    "v:matsya:MatsP 43.9",
-    "pi:31904"
-   ],
-   "problems": [],
-   "warnings": [],
-   "status": "approved",
-   "reviewed_at": "2026-11-19T15:18:23"
-  },
-  {
-   "n": 3,
-   "kind": "disagreement",
-   "text": "Texts differ on who follows Kṛtavīrya. The Viṣṇu (critical edition), Linga and Matsya texts make Arjuna his son, while the Brahmāṇḍa gives Saṃkṣeya as the next name. The Linga calls the son Kārtavīrya Arjuna, and the Viṣṇu critical edition adds his seven-continent rule and thousand arms.",
-   "cites": [
-    "g:12",
-    "v:vipc4:ViPc 4,11.4",
-    "v:linga1:LiP 1,68.9",
-    "v:matsya:MatsP 43.13",
-    "v:bndp2:BndP 2,69.5"
-   ],
-   "problems": [],
-   "warnings": [],
-   "status": "dropped",
-   "reviewed_at": "2026-11-19T15:18:23"
-  },
-  {
-   "n": 4,
-   "kind": "new_link",
-   "text": "The Matsya text reads Rudraśreṇya where the Linga and Viṣṇu texts read Bhadraśreṇya, and likewise Kanaka where they read Dhanaka. The Index has entries for Bhadraśreṇya and Dhanaka under the same fathers, so these look like variant spellings of the same kings in one line, not separate lines.",
-   "cites": [
-    "g:8",
-    "g:10",
-    "v:matsya:MatsP 43.10",
-    "v:linga1:LiP 1,68.6",
-    "v:matsya:MatsP 43.12",
-    "v:vip4:ViP 4,11.10",
-    "pi:25905",
-    "pi:22948"
-   ],
-   "problems": [],
-   "warnings": [],
-   "status": "approved",
-   "reviewed_at": "2026-11-19T15:18:23"
-  },
-  {
-   "n": 5,
-   "kind": "agreement",
-   "text": "Raychaudhuri and Law both describe the Haihayas as five branches, but their lists differ. Raychaudhuri, citing the Matsya, names Vītihotras, Bhojas, Avantis, Kuṇḍikeras and Tālajaṅghas. Law names Vitihotra, Śāryāta, Bhoja, Āvantaya and Kuṇḍika, so Śāryāta appears in one list and Tālajaṅgha in the other.",
-   "cites": [
-    "r:phai1923:94:1",
-    "r:phai1923:94:2",
-    "l:9668"
-   ],
-   "problems": [],
-   "warnings": [
-    "names the matsya but cites none of its verses"
-   ],
-   "status": "approved",
-   "reviewed_at": "2026-11-19T15:18:23"
-  }
- ],
+ "at": "2026-12-11T17:39:58",
  "gens": [
   {
    "gen": 0,
@@ -408,8 +397,9 @@
   {
    "gen": 6,
    "name": "Sāhaṃjit",
-   "status": "most",
+   "status": "differ",
    "refs": {
+    "bndp2": "BndP 2,69.5",
     "garuda1": "GarP 1,139.22",
     "linga1": "LiP 1,68.5",
     "matsya": "MatsP 43.9",
@@ -476,18 +466,106 @@
   {
    "gen": 12,
    "name": "Arjuna",
-   "status": "differ",
+   "status": "most",
    "refs": {
-    "bndp2": "BndP 2,69.5",
     "linga1": "LiP 1,68.9",
     "matsya": "MatsP 43.13",
     "vipc4": "ViPc 4,11.4"
    }
   }
  ],
- "aligned_at": "2026-11-17T23:34:37",
- "pinned": {
-  "at": "2026-12-11T14:14:11",
-  "by": "the alignment before the reading"
- }
+ "aligned_at": "2026-12-11T16:58:10",
+ "reply": "{\"findings\":[{\"findings\":[]}]}\n\nCorrection: the valid JSON follows.\n\n{\"findings\":[{\"kind\":\"agreement\",\"text\":\"Seven Puranic texts, and the Purana Index, give the same early line from Sahasrajit to Śatajit and then Haihaya. The Viṣṇupurāṇa and the Bhāgavata both make Haihaya one of three sons of Śatajit. Raychaudhuri's statement that the Purāṇas call the first Mahiṣmatī dynasty Haihaya fits the line running down to Mahiṣmat.\",\"cites\":[\"g:0\",\"g:1\",\"g:2\",\"v:vip4:ViP 4,11.7\",\"v:bhp9:BhP 9.23.21\",\"pi:33966\",\"r:phai1923:93:21\",\"g:7\"]},{\"kind\":\"disagreement\",\"text\":\"The texts differ on the successor of Kunti. The Viṣṇupurāṇa and its critical edition give Sāhaṃjit (Sahajit), the Garuḍapurāṇa gives Sāhañji, the Liṅgapurāṇa gives Saṃjaya, the Matsyapurāṇa gives Saṃhata, and the Brahmāṇḍapurāṇa gives Saṃkṣeya. The Purana Index lists a Saṃjaya with a different father. The Liṅgapurāṇa also reads Kīrti where others read Kunti.\",\"cites\":[\"g:6\",\"v:vipc4:ViPc 4,11.3\",\"v:linga1:LiP 1,68.5\",\"v:matsya:MatsP 43.9\",\"v:bndp2:BndP 2,69.5\",\"pi:31904\",\"g:5\"]},{\"kind\":\"disagreement\",\"text\":\"For the son of Mahiṣmat, the Liṅgapurāṇa and Viṣṇupurāṇa name Bhadraśreṇya, while the Matsyapurāṇa has Rudraśreṇya. The next-but-one name also varies: Dhanaka in the Viṣṇupurāṇa and Liṅgapurāṇa, Kanaka in the Matsyapurāṇa. The sequence otherwise runs through Durdama to Kṛtavīrya in all three.\",\"cites\":[\"g:8\",\"v:matsya:MatsP 43.10\",\"v:linga1:LiP 1,68.6\",\"g:10\",\"v:matsya:MatsP 43.12\",\"v:vip4:ViP 4,11.10\",\"g:11\"]},{\"kind\":\"agreement\",\"text\":\"Raychaudhuri and Law both describe the Haihayas as a group of five branches or families, and the lists mostly overlap (Vītihotra, Bhoja, Avanti/Āvantaya, Kuṇḍika). They differ in the other names: Raychaudhuri has the Tālajaṅghas, while Law has Śāryāta. Law elsewhere names the Tālajaṅghas as allies of the Haihayas.\",\"cites\":[\"r:phai1923:94:1\",\"r:phai1923:94:2\",\"l:9668\",\"l:7072\"]},{\"kind\":\"new_link\",\"text\":\"The genealogies end with Kṛtavīrya's son Arjuna, who in the Viṣṇupurāṇa critical edition is lord of seven continents with a thousand arms. This is the same Haihaya line that Law's sources show as strong in war, defeating Divodāsa and Bāhu, until Sagara nearly wiped them out. The Puranic lists do not themselves say which Haihaya kings fought these wars.\",\"cites\":[\"g:12\",\"v:vipc4:ViPc 4,11.4\",\"l:6385\",\"l:7072\",\"l:7079\"]}]}",
+ "stop": "end_turn",
+ "cost_usd": 0.02261,
+ "tokens": {
+  "input": 5244,
+  "cache_write": 0,
+  "cache_read": 0,
+  "output": 1212,
+  "thinking": 0
+ },
+ "findings": [
+  {
+   "n": 1,
+   "kind": "agreement",
+   "text": "Seven Puranic texts, and the Purana Index, give the same early line from Sahasrajit to Śatajit and then Haihaya. The Viṣṇupurāṇa and the Bhāgavata both make Haihaya one of three sons of Śatajit. Raychaudhuri's statement that the Purāṇas call the first Mahiṣmatī dynasty Haihaya fits the line running down to Mahiṣmat.",
+   "cites": [
+    "g:0",
+    "g:1",
+    "g:2",
+    "v:vip4:ViP 4,11.7",
+    "v:bhp9:BhP 9.23.21",
+    "pi:33966",
+    "r:phai1923:93:21",
+    "g:7"
+   ],
+   "problems": [],
+   "warnings": [],
+   "status": "proposed"
+  },
+  {
+   "n": 2,
+   "kind": "disagreement",
+   "text": "The texts differ on the successor of Kunti. The Viṣṇupurāṇa and its critical edition give Sāhaṃjit (Sahajit), the Garuḍapurāṇa gives Sāhañji, the Liṅgapurāṇa gives Saṃjaya, the Matsyapurāṇa gives Saṃhata, and the Brahmāṇḍapurāṇa gives Saṃkṣeya. The Purana Index lists a Saṃjaya with a different father. The Liṅgapurāṇa also reads Kīrti where others read Kunti.",
+   "cites": [
+    "g:6",
+    "v:vipc4:ViPc 4,11.3",
+    "v:linga1:LiP 1,68.5",
+    "v:matsya:MatsP 43.9",
+    "v:bndp2:BndP 2,69.5",
+    "pi:31904",
+    "g:5"
+   ],
+   "problems": [],
+   "warnings": [],
+   "status": "proposed"
+  },
+  {
+   "n": 3,
+   "kind": "disagreement",
+   "text": "For the son of Mahiṣmat, the Liṅgapurāṇa and Viṣṇupurāṇa name Bhadraśreṇya, while the Matsyapurāṇa has Rudraśreṇya. The next-but-one name also varies: Dhanaka in the Viṣṇupurāṇa and Liṅgapurāṇa, Kanaka in the Matsyapurāṇa. The sequence otherwise runs through Durdama to Kṛtavīrya in all three.",
+   "cites": [
+    "g:8",
+    "v:matsya:MatsP 43.10",
+    "v:linga1:LiP 1,68.6",
+    "g:10",
+    "v:matsya:MatsP 43.12",
+    "v:vip4:ViP 4,11.10",
+    "g:11"
+   ],
+   "problems": [],
+   "warnings": [],
+   "status": "proposed"
+  },
+  {
+   "n": 4,
+   "kind": "agreement",
+   "text": "Raychaudhuri and Law both describe the Haihayas as a group of five branches or families, and the lists mostly overlap (Vītihotra, Bhoja, Avanti/Āvantaya, Kuṇḍika). They differ in the other names: Raychaudhuri has the Tālajaṅghas, while Law has Śāryāta. Law elsewhere names the Tālajaṅghas as allies of the Haihayas.",
+   "cites": [
+    "r:phai1923:94:1",
+    "r:phai1923:94:2",
+    "l:9668",
+    "l:7072"
+   ],
+   "problems": [],
+   "warnings": [],
+   "status": "proposed"
+  },
+  {
+   "n": 5,
+   "kind": "new_link",
+   "text": "The genealogies end with Kṛtavīrya's son Arjuna, who in the Viṣṇupurāṇa critical edition is lord of seven continents with a thousand arms. This is the same Haihaya line that Law's sources show as strong in war, defeating Divodāsa and Bāhu, until Sagara nearly wiped them out. The Puranic lists do not themselves say which Haihaya kings fought these wars.",
+   "cites": [
+    "g:12",
+    "v:vipc4:ViPc 4,11.4",
+    "l:6385",
+    "l:7072",
+    "l:7079"
+   ],
+   "problems": [],
+   "warnings": [],
+   "status": "proposed"
+  }
+ ]
 }
