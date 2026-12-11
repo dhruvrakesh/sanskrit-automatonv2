@@ -3112,7 +3112,7 @@ docs\ASKS_2026-10-22.md, section 40. In this order (the pin before the new align
 2. `python scripts\patch_vamsa_findings_pin_2026_12_11.py --check`, then without; `python scripts\vamsa_findings.py
    --pin` (10 pinned); `python scripts\index_sync.py --dynasty-works every` (the plan: nothing held, the site current).
 3. `python scripts\patch_vamsa_align_fix_2026_12_11.py --check`, then without; `python scripts\vamsa_align.py` (10
-   dynasties: 57 agree, 39 mostly, 31 differ, 50 in one work); `python scripts\index_sync.py --dynasty-works every`
+   dynasties: 62 agree, 35 mostly, 33 differ, 47 in one work; DOCS129_2026_12_11 put this right); `python scripts\index_sync.py --dynasty-works every`
    (4 findings held: haihaya 2, puru 4, solar 5, turvasu 2).
 4. `python scripts\patch_docs128_2026_12_11.py --check`, then without; `python -m unittest
    tests.test_vamsa_findings_pin_2026_12_11 tests.test_vamsa_align_fix_2026_12_11 tests.test_vamsa_findings_2026_11_19
@@ -3123,3 +3123,19 @@ docs\ASKS_2026-10-22.md, section 40. In this order (the pin before the new align
 6. Only with a Claude credit (`python scripts\claude_engine.py --credit`): `python scripts\vamsa_findings.py
    --dynasty haihaya,puru,solar,turvasu` (the plan), then with `--again --yes` (about $0.30); `--report`; `--approve` /
    `--drop` each; step 5 again.
+
+## 11 Dec, evening: the new Claude credit; the four dynasties read again (DOCS129_2026_12_11)
+
+docs\ASKS_2026-10-22.md, section 41. In this order:
+
+1. `python scripts\patch_docs129_2026_12_11.py --check`, then without; `python -m unittest tests.test_docs129_2026_12_11
+   tests.test_docs128_2026_12_11`; release.ps1 with COMMIT_MSG_docs129_20261211.txt (the dry run, then -Apply once).
+2. The Claude credit: in .env (Notepad; no line is read here) set SA_CLAUDE_CREDIT_USD=190 (the $200 less the $10 kept
+   back, as before), SA_CLAUDE_CREDIT_SINCE=2026-12-11 and SA_CLAUDE_CREDIT_EXPIRES to the end date the Console's
+   Billing page gives this credit; then `python scripts\claude_engine.py --credit` (it should say about $190 left and
+   not "EXPIRED").
+3. `python scripts\vamsa_findings.py --dynasty haihaya,puru,solar,turvasu --again --yes` (about $0.30); `python
+   scripts\vamsa_findings.py --report`; read exports\vamsa_findings.md; `--approve` / `--drop` each new finding.
+4. `python scripts\index_sync.py --dynasty-works every`, then with `--apply`; C31's A2.
+5. Lovable: open the critical finding; never "Fix" or "Fix all"; Publish only if it offers changes; open
+   /corpus/genealogies/vamsas (signed in) and /admin/desk-site.

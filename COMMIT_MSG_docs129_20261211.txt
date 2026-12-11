@@ -1,0 +1,10 @@
+The documents of 11 Dec, evening: released and sent, what the findings say, the totals put right (DOCS129_2026_12_11)
+
+- docs/ASKS_2026-10-22.md: section 41 (the release 68a32f1/6024a6a and the send; 16 findings on the site, 4 held; the
+  findings in short; "nothing to publish?"; the Claude credit; Lovable's critical finding); section 40's totals put
+  right (62 agree, 35 mostly, 33 differ, 47 in one work; 57/39/31/50 were an earlier version's).
+- docs/STATE_2026-10-18.md: section 63. RUNBOOK.md: the totals put right; "11 Dec, evening".
+- tests: test_docs129_2026_12_11.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012GV6prdH83N35cbruZzgTk
