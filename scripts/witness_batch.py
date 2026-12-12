@@ -45,6 +45,21 @@ nothing confirmed), or the register says you released it, or --doc <it> --force-
 "none" (no scan to compare) still waits for your --confirm <it> --as adopt. One translation per text
 (GRETIL_FIRST_P0_2026_12_11, translate_passages.py's rule, applied here and not through its main()): while its scan
 has English, only your "adopt" (or --both) lets it through.
+One translation per passage (TRANSLATED_ELSEWHERE_2026_12_11, the owner, 11 Dec), the default: the passages that
+scripts\\elsewhere.py finds in a full English elsewhere on the desk (another text, the witness's own scan, the
+scholarly English), and those inside a span so translated, are left out of the plan, the batch and its costs, a line
+for each other text saying how many and where (python scripts\\elsewhere.py --doc <it> --list: each one). --doc
+<witness> then sends the rest without the text-level rule (its scan's English, your "adopt"), with a WARNING when you
+have not confirmed it, and the ledger says so ("confirmed", "measured"); unless its scan has English on 80% of it or
+more and more than 2% of the witness is not explained: the matching is then in doubt and the text-level rule holds.
+Measured on 11 Dec: 91-100% of the passages known to be translated elsewhere are found; what is not found is sent
+again. --all-adopted is as it was (the witnesses you confirmed or released). --include-elsewhere (or
+SA_INCLUDE_ELSEWHERE=1) restores the text-level rule exactly as it was and sends every passage; --include-from <doc>
+lets one text's English not count (another work's verses translated again here). The map is kept in
+data\\elsewhere\\<doc>.json while the database's time and size are unchanged (--fresh: found again; a backup,
+--immutable, keeps none); with --both the witness's own scan and its other witnesses do not count as elsewhere. A map
+that cannot be made: the plan says so and --submit refuses. The other guards are as they were: the credit and its
+reserve, the lock, the ledger, the register's hold, B. C. Law's book, English only.
 The money: the estimate (input and output tokens a passage, fitted on this database's usage_log rows of the model,
 kind translation, against the passages' length; an upper bound for a batch, whose requests carry no more context
 than the synchronous run's) is counted at its most (with the cache on: no cache hit at all, every request writing
@@ -237,7 +252,8 @@ def gate(con, wit: str, wl: dict, dec: dict, conf: dict, a) -> dict:
     status = str((tp._source_state(wit) or {}).get("status") or "")
     if ckey == "scan":
         return no("confirmed by you: the scan %s stays the base" % scan)
-    if sen and ckey != "adopt" and not a.both:
+    per_passage = passage_rule(a) and getattr(a, "doc", "") == wit   # TRANSLATED_ELSEWHERE_2026_12_11
+    if sen and ckey != "adopt" and not a.both and not per_passage:
         return no("one translation per text: its scan %s has English on %d passages; %s"
                   % (scan, sen, unconfirmed(wit, mkey)))
     if ckey == "adopt":
@@ -245,6 +261,13 @@ def gate(con, wit: str, wl: dict, dec: dict, conf: dict, a) -> dict:
     if status == "released":
         return {"ok": True, "why": "released by you (the register: released); not confirmed in witness_confirmed.jsonl",
                 "warn": ""}
+    if per_passage:   # one translation per passage: what is in English elsewhere is left out (the plan says it)
+        return {"ok": True, "why": "one translation per passage: what is in English elsewhere on the desk%s is left "
+                "out, the rest sent (--include-elsewhere: the text-level rule)" % (
+                    (", its scan %s's %d passages among it," % (scan, sen)) if sen else ""), "warn": "",
+                "per_passage": True, "confirmed": ckey == "adopt", "measured": mkey or "not measured",
+                "note": "WARNING: %s is not confirmed by you (measured: %s); sent by the passage rule: %s" % (
+                    wit, mkey or "not measured", unconfirmed(wit, mkey))}
     if a.force_undecided and getattr(a, "doc", "") == wit:
         return {"ok": True, "why": "not confirmed by you",
                 "warn": "WARNING: --force-undecided: %s is not confirmed by you; sent all the same" % wit}
@@ -675,18 +698,88 @@ def priced_1h():
 
 
 # ---------------------------------------------------------------- the plan (free, read-only)
+def passage_rule(a) -> bool:
+    """TRANSLATED_ELSEWHERE_2026_12_11: one translation per passage, the default; --include-elsewhere or
+    SA_INCLUDE_ELSEWHERE=1 restore the text-level rule as it was."""
+    return not getattr(a, "include_elsewhere", False) and \
+        os.environ.get("SA_INCLUDE_ELSEWHERE", "").strip().lower() not in ("1", "true", "yes")
+
+
+def elsewhere_maps(a, con, docs: list) -> dict:
+    """TRANSLATED_ELSEWHERE_2026_12_11: {witness: elsewhere.py's map of it} for the witnesses the gate lets through,
+    from data/elsewhere/<doc>.json while the database's time and size are unchanged (--fresh: found again;
+    --immutable: none kept), all the others found in one reading; {witness: {"error": why}} when it cannot be made;
+    {} without the passage rule. With --both the witness's own scan (and its other witnesses) does not count, nor
+    the texts of --include-from."""
+    if not passage_rule(a) or not docs:
+        return {}
+    try:
+        import elsewhere as el
+        inc = list(getattr(a, "include_from", None) or [])
+        ex = {d: (el.partners(con, d) if getattr(a, "both", False) else []) + inc for d in docs}
+        return el.for_docs(con, a.db, docs, cache_dir=Path(a.root) / "data" / "elsewhere",
+                           fresh=getattr(a, "fresh", False), write=not getattr(a, "immutable", False),
+                           exclude={d: x for d, x in ex.items() if x} or None)
+    except Exception as e:   # the plan says so, and --submit refuses
+        return {d: {"error": "%s: %s" % (type(e).__name__, str(e)[:200])} for d in docs}
+
+
+def held_by_text(con, row: dict, res) -> str:
+    """TRANSLATED_ELSEWHERE_2026_12_11: why the text-level rule still holds for a witness let through by the passage
+    rule (elsewhere.text_level: its scan has English on 80% of it or more and more than 2% of it is not explained),
+    or ""."""
+    if not row["gate"].get("per_passage") or not res or res.get("error"):
+        return ""
+    try:
+        import elsewhere as el
+        return el.text_level(con, row["doc"], res)
+    except Exception as e:
+        return "the text-level measure failed (%s: %s)" % (type(e).__name__, str(e)[:200])
+
+
+def leave_out(row: dict, items: list, res) -> list:
+    """TRANSLATED_ELSEWHERE_2026_12_11: the items less those already in English elsewhere; row["elsewhere"]:
+    {that text: [passages left out, its first page, its last page, of them inside translated spans]}."""
+    if not res:
+        return items
+    if res.get("error"):
+        row["elsewhere_err"] = res["error"]
+        return items
+    m = res.get("map") or {}
+    keep = []
+    for it in items:
+        e = m.get(it["id"])
+        if e is None:
+            keep.append(it)
+            continue
+        r = row["elsewhere"].setdefault(e[0], [0, e[1], e[1], 0])
+        r[0], r[1], r[2] = r[0] + 1, min(r[1], e[1]), max(r[2], e[1])
+        r[3] += (list(e) + [None, None])[3] == "span"
+    row["elsewhere_n"], row["elsewhere_as_of"] = len(items) - len(keep), res.get("as_of")
+    return keep
+
+
 def plan_of(a, con, wl: dict, dec: dict, conf: dict, f: dict, model: str, engine: str, cache: str) -> list:
     parked = load_parked(Path(a.root) / "data" / "translate_outcomes.jsonl", LANG,
                          mt.PROMPT_VERSIONS.get(LANG, mt.PROMPT_VERSION), PARK_AFTER)
     names = [a.doc] if a.doc else [w for w in wl if con.execute("SELECT 1 FROM docs WHERE code = ?", (w,)).fetchone()]
     out = []
     for doc in names:
-        g = gate(con, doc, wl, dec, conf, a)
-        row = {"doc": doc, "gate": g, "items": [], "cached": [], "skipped": {}, "scope": (0, 0), "category": None}
+        out.append({"doc": doc, "gate": gate(con, doc, wl, dec, conf, a), "items": [], "cached": [], "skipped": {},
+                    "scope": (0, 0), "category": None, "elsewhere": {}, "elsewhere_n": 0, "elsewhere_err": ""})
+    found = elsewhere_maps(a, con, [r["doc"] for r in out if r["gate"]["ok"]])   # TRANSLATED_ELSEWHERE_2026_12_11
+    for row in out:
+        held = held_by_text(con, row, found.get(row["doc"]))
+        if held:   # the passage rule does not answer for this witness: the text-level rule, as it was
+            row["gate"] = {"ok": False, "why": "one translation per text: %s; %s" % (
+                held, unconfirmed(row["doc"], dec.get(row["doc"], ""))), "warn": ""}
+    for row in out:
+        doc, g = row["doc"], row["gate"]
         if g["ok"]:
             row["scope"] = counts(con, doc)
             row["category"] = tp._get_doc_meta(con, doc)["category"]
             items, row["skipped"] = todo_of(con, doc, a, parked)
+            items = leave_out(row, items, found.get(doc))   # in English already elsewhere: not paid again
             hit = set()
             for k in range(0, len(items), 400):   # the answers mt_cache has already (infer_mt.translate_batch's lookup)
                 part = items[k:k + 400]
@@ -701,7 +794,6 @@ def plan_of(a, con, wl: dict, dec: dict, conf: dict, f: dict, model: str, engine
             row["worst"] = cost_of(row["items"], f, model, cache, 0.0, batch=True) if cache != "off" else row["batch"]
             row["cache"] = {h: cost_of(row["items"], f, model, cache, h, batch=True) for h in CACHE_HITS} \
                 if cache != "off" else {}
-        out.append(row)
     return out
 
 
@@ -718,6 +810,15 @@ def print_plan(rows: list, cache: str) -> None:
             r["scope"][1], r["scope"][0], ("; left out: " + sk) if sk else "",
             ("; in mt_cache already: %d (written free at --collect)" % len(r["cached"])) if r["cached"] else ""))
         print("  %-46s        %s" % ("", g["why"]))
+        for o, (n, p1, p2, sp) in sorted(r.get("elsewhere", {}).items(), key=lambda kv: (-kv[1][0], kv[0])):
+            print("  %-46s        %d already in English in %s (%s): left out%s" % (
+                "", n, o, ("page %s" % p1) if p1 == p2 else ("pages %s-%s" % (p1, p2)),
+                (" (%d of them inside translated spans)" % sp) if sp else ""))
+        if r.get("elsewhere_err"):
+            print("  %-46s        WARNING: the passages already in English elsewhere were not found (%s): none left "
+                  "out; --submit refuses" % ("", r["elsewhere_err"]))
+        if g.get("note"):
+            print("  " + g["note"])
         if g["warn"]:
             print("  " + g["warn"])
 
@@ -822,13 +923,17 @@ def run_plan(a, con, model: str, effort, engine: str, cache: str) -> int:
             if ok:
                 q = ("--doc %s" % a.doc) if a.doc else "--all-adopted"
                 print("NEXT: python scripts\\witness_batch.py %s%s%s --submit --usd %d   (shows what would be sent; "
-                      "free)" % (q, (" --limit %d" % a.limit) if a.limit else "",
-                                 " --force-undecided" if a.force_undecided else "", suggest_usd(tw)))
+                      "free)" % (q, (" --limit %d" % a.limit) if a.limit else "", flags_of(a), suggest_usd(tw)))
             else:
                 print("NEXT: python scripts\\witness_first.py   (the measures; then confirm each line on "
                       "/witness-first)")
         if cached:
             print("ALSO: %d answer(s) are in mt_cache already: they are written free at --collect" % cached)
+        left = sum(r.get("elsewhere_n", 0) for r in rows)   # TRANSLATED_ELSEWHERE_2026_12_11
+        if left:
+            print("ALSO: %d passage(s) already in English elsewhere on the desk were left out (not paid again): python "
+                  "scripts\\elsewhere.py --doc %s --list shows each; --include-elsewhere sends them too" % (
+                      left, next(r["doc"] for r in rows if r.get("elsewhere_n"))))
         print("ALSO: python scripts\\witness_batch.py --status")
         return 0
     return submit(a, con, rows, ok, n, tw, money, c, err, committed, room, blocked, f, model, effort, engine, cache)
@@ -871,9 +976,16 @@ def ledger_refusal(a, con, docs: set, tw: float, ok: list, f: dict, model: str, 
     return None
 
 
+def flags_of(a) -> str:
+    """The flags a NEXT line carries on: --force-undecided, and TRANSLATED_ELSEWHERE_2026_12_11's."""
+    return ((" --force-undecided" if a.force_undecided else "")
+            + (" --include-elsewhere" if getattr(a, "include_elsewhere", False) else "")
+            + "".join(" --include-from %s" % x for x in (getattr(a, "include_from", None) or [])))
+
+
 def submit(a, con, rows, ok, n, tw, money, c, err, committed, room, blocked, f, model, effort, engine, cache) -> int:
     q = ("--doc %s" % a.doc) if a.doc else "--all-adopted"
-    fu = " --force-undecided" if a.force_undecided else ""
+    fu = flags_of(a)
     lim = (" --limit %d" % a.limit) if a.limit else ""
 
     def refuse(why, nxt=""):
@@ -890,6 +1002,11 @@ def submit(a, con, rows, ok, n, tw, money, c, err, committed, room, blocked, f, 
     if not a.usd or a.usd <= 0:
         return refuse("say the ceiling of this run: --usd (at most $%.2f)" % tw,
                       "python scripts\\witness_batch.py %s%s%s --submit --usd %d" % (q, lim, fu, suggest_usd(tw)))
+    unsure = [r["doc"] for r in ok if r.get("elsewhere_err")]   # TRANSLATED_ELSEWHERE_2026_12_11
+    if unsure:
+        return refuse("the passages of %s already in English elsewhere could not be found (%s): sending could pay "
+                      "for them again" % (unsure[0], next(r["elsewhere_err"] for r in ok if r.get("elsewhere_err"))),
+                      "python scripts\\elsewhere.py --doc %s   (or send them all: --include-elsewhere)" % unsure[0])
     if a.immutable and a.yes:
         return refuse("--immutable is a backup: a batch is built from the live database",
                       "python scripts\\witness_batch.py %s%s%s --submit --usd %d" % (q, lim, fu, suggest_usd(tw)))
@@ -898,6 +1015,8 @@ def submit(a, con, rows, ok, n, tw, money, c, err, committed, room, blocked, f, 
     if why:
         return refuse(*why)
     for r in ok:
+        if r["gate"].get("note"):   # TRANSLATED_ELSEWHERE_2026_12_11: not confirmed, sent by the passage rule
+            print(r["gate"]["note"])
         if r["gate"]["warn"]:
             print(r["gate"]["warn"])
     parts = [(r, r["items"][k:k + MAX_REQUESTS]) for r in ok for k in range(0, len(r["items"]), MAX_REQUESTS)]
@@ -942,6 +1061,9 @@ def submit(a, con, rows, ok, n, tw, money, c, err, committed, room, blocked, f, 
                     "prompt_version": mt.PROMPT_VERSIONS.get(LANG, mt.PROMPT_VERSION), "first_id": items[0]["id"],
                     "last_id": items[-1]["id"], "gate": r["gate"]["why"], "forced": bool(r["gate"]["warn"]),
                     "mark": MARK}
+            if r["gate"].get("per_passage"):   # TRANSLATED_ELSEWHERE_2026_12_11: sent by the passage rule
+                base.update(confirmed=bool(r["gate"].get("confirmed")), measured=r["gate"].get("measured"),
+                            elsewhere=r.get("elsewhere_n", 0))
             if items[0]["id"] == r["items"][0]["id"]:   # the answers in mt_cache go with the witness's first batch
                 base["cached"] = r["cached"]
             ledger_add(ledger, dict(base, event="submitting", at=_now(),
@@ -1420,8 +1542,16 @@ def main(argv=None) -> int:
     ap.add_argument("--yes", action="store_true", help="send (--submit) or write (--collect)")
     ap.add_argument("--reserve", type=float, default=RESERVE_USD, help="$ kept back from the credit (15)")
     ap.add_argument("--force-undecided", action="store_true", help="with --doc: send a witness you have not confirmed")
+    ap.add_argument("--include-elsewhere", action="store_true", help="TRANSLATED_ELSEWHERE_2026_12_11: the text-level "
+                    "rule as it was: send also the passages already in English elsewhere on the desk (left out "
+                    "otherwise; env SA_INCLUDE_ELSEWHERE=1 does the same)")
+    ap.add_argument("--include-from", action="append", default=[], metavar="DOC", help="TRANSLATED_ELSEWHERE_2026_12_11: "
+                    "this text's English does not count as elsewhere")
+    ap.add_argument("--fresh", action="store_true", help="find the passages in English elsewhere again (their map in "
+                    "data\\elsewhere\\<doc>.json is kept while the database's time and size are unchanged)")
     ap.add_argument("--both", action="store_true", help="send a witness though its scan has English (one translation "
-                                                        "per text otherwise)")
+                                                        "per text otherwise); its own scan and witnesses then do "
+                                                        "not count as elsewhere (TRANSLATED_ELSEWHERE_2026_12_11)")
     ap.add_argument("--engine", default=ENGINE, help="anthropic:claude-sonnet-...[@effort] (%s)" % ENGINE)
     ap.add_argument("--limit", type=int, default=0, help="at most N passages a witness (a trial)")
     ap.add_argument("--min-quality", type=float, default=MIN_QUALITY)

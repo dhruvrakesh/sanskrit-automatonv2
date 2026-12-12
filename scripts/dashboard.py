@@ -3451,7 +3451,8 @@ def _status_decorate(rows: list, dbp) -> list:
         _chart = _td.load_path(PATH_FILE)
     except Exception:
         _td, _chart = None, {"at": "", "texts": {}}
-    if not reg and not sc and not _chart["texts"]:
+    _et = _bt_etext_rows()   # DESK_BATCHES_2026_12_11: the e-text witness of each text, or the text a witness
+    if not reg and not sc and not _chart["texts"] and not _et:
         return rows
     out = []
     for r in rows:
@@ -3469,6 +3470,8 @@ def _status_decorate(rows: list, dbp) -> list:
         if c and c.get("verses"):
             x["scholar"] = {k: c.get(k, 0) for k in ("verses", "passed", "flagged", "source_doubt", "accepted", "rejected",
                                                       "stale", "set_aside")}
+        if _et.get(r.get("doc")):   # DESK_BATCHES_2026_12_11
+            x["etext"] = dict(_et[r.get("doc")])
         out.append(x)
     return out
 
@@ -3962,7 +3965,7 @@ header h1{font-size:18px;color:var(--gold);font-weight:700}
 .srcnone{color:var(--muted);font-size:12px;margin:10px 0}
 """ + _REPAIR_CSS + _SOURCES_CSS + _WF_CSS + """
 </style></head><body>
-<header><a href="/library">&larr; Library</a><a href="/">Dashboard</a><a href="/sources">Sources &amp; repairs</a><a href="/path">The path</a><a href="/benchmarks">Benchmarks</a><h1>The e-text first</h1></header>
+<header><a href="/library">&larr; Library</a><a href="/">Dashboard</a><a href="/sources">Sources &amp; repairs</a><a href="/path">The path</a><a href="/benchmarks">Benchmarks</a><a href="/batches" title="DESK_BATCHES_2026_12_11: the batches, the plan and the Claude credit">Batches and the credit</a><h1>The e-text first</h1></header>
 """ + body + """
 <div id="toast" style="position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--card2);border:1px solid var(--gold);color:var(--cream);padding:10px 18px;border-radius:8px;font-size:13px;display:none;z-index:50;max-width:90vw"></div>
 <script>
@@ -4022,6 +4025,624 @@ def api_witness_first_confirm():
         argv += ["--as", as_]
     return jsonify({"job": launch("repair", doc, py(*argv), mode="witness_confirm"), "kind": "repair",
                     "step": "witness_confirm"})
+
+
+# DESK_BATCHES_2026_12_11 ------------------------------------------------------------------------------------------
+# /batches: the English of the e-text witnesses by the Batch API (scripts/witness_batch.py), read only. The Claude
+# credit (claude_engine.credit, as the desk's other pages read it), the ledger data/witness_batches.jsonl (open,
+# pending, collected, abandoned, failed; the estimate beside the metered spend), the last plan (witness_batch.py
+# --all-adopted, free: no model is called, though it may write its data/elsewhere/ caches; run as a desk job by "Plan
+# again" and kept in data/witness_batch_plan.json with its time) and, for each witness, the next command as a line to
+# copy. No button sends or collects anything: the paid steps stay on the command line. The dashboard's rows also carry
+# each text's e-text chip (_bt_etext_rows).
+BATCH_LEDGER_FILE = ROOT / "data" / "witness_batches.jsonl"     # written by witness_batch.py only
+BATCH_PLAN_FILE = ROOT / "data" / "witness_batch_plan.json"     # the last "Plan again", written by this dashboard
+WITNESS_CONFIRMED_FILE = ROOT / "data" / "witness_confirmed.jsonl"   # written by witness_first.py --confirm
+_BT_RESERVE = 15.0        # witness_batch.RESERVE_USD: kept back from the credit (the tests compare them)
+_BT_DAYS = 2              # witness_batch.BATCH_DAYS: no batch within this many days of the credit's end
+_BT_STALE_H = 12          # a plan older than this is said to be old
+_BT_SHORT = {"adopt": "adopt", "scan": "scan stays", "unsure": "unsure", "none": "nothing to compare"}
+_BT_STATES = ("pending", "open", "failed", "collected", "abandoned")
+_BT_ETEXT = {"key": None, "res": {}}
+_BT_SEND = re.compile(r"^  (\S+)\s+send\s+(\d+)\s+\$\s*([0-9.]+) batch, at most \$([0-9.]+) \(sync \$([0-9.]+)[^)]*\)"
+                      r"  English (\d+) of (\d+)(.*)$")
+_BT_REF = re.compile(r"^  (\S+)\s+REFUSED  (.*)$")
+_BT_ELSE = re.compile(r"^\d+ already in English in \S+ \(pages? [^)]*\): left out"   # TRANSLATED_ELSEWHERE_2026_12_11
+                      r"(?: \(\d+ of them inside translated spans\))?$")
+_BT_CMD = re.compile(r"python scripts\\[A-Za-z0-9_]+\.py(?: (?:--?[A-Za-z][A-Za-z0-9_-]*|[A-Za-z0-9_.\-]+))*")
+
+
+def _bt_num(v) -> float:
+    try:
+        x = float(v)
+        return x if x == x and abs(x) < 1e9 else 0.0
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _bt_int(v) -> int:
+    try:
+        return int(v)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
+def _bt_jsonl(path) -> tuple:
+    """DESK_BATCHES_2026_12_11: (the dict lines of a JSONL file, the lines that are not); ([], 0) when it is missing or
+    cannot be read."""
+    out, bad = [], 0
+    try:
+        text = pathlib.Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return out, 0
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError:
+            r = None
+        if isinstance(r, dict):
+            out.append(r)
+        else:
+            bad += 1
+    return out, bad
+
+
+def _bt_witnesses() -> dict:
+    """DESK_BATCHES_2026_12_11: {witness: {"scan", "site"}} of data/witnesses.jsonl, in its order (as
+    witness_batch.witnesses reads it; a witness's name has __w_)."""
+    out = {}
+    for r in _bt_jsonl(WITNESSES_LOG)[0]:
+        w, d = str(r.get("witness") or ""), str(r.get("doc") or "")
+        if not (w and d and "__w_" in w):
+            continue
+        if w not in out:
+            out[w] = {"scan": d, "site": str(r.get("site") or "")}
+        elif not out[w]["site"] and r.get("site"):
+            out[w]["site"] = str(r.get("site"))
+    return out
+
+
+def _bt_confirmed() -> dict:
+    """DESK_BATCHES_2026_12_11: {scan: {"key", "witness", "at"}}, the latest line of each scan in
+    data/witness_confirmed.jsonl (witness_first.py --confirm appends; a key other than adopt or scan is undone)."""
+    out = {}
+    for r in _bt_jsonl(WITNESS_CONFIRMED_FILE)[0]:
+        if r.get("doc"):
+            out[str(r["doc"])] = {"key": r.get("key") if r.get("key") in ("adopt", "scan") else "",
+                                  "witness": str(r.get("witness") or ""), "at": str(r.get("at") or "")}
+    return out
+
+
+def _bt_conf_key(cf: dict, scan: str, wit: str) -> str:
+    """The confirmed key of this witness, as witness_batch.confirmed_key reads it: its scan's latest line, when that
+    line names this witness."""
+    c = cf.get(scan) or {}
+    return (c.get("key") or "") if c.get("witness") == wit else ""
+
+
+def _bt_measured() -> tuple:
+    """DESK_BATCHES_2026_12_11: ({witness: measured key}, as_of) of data/witness_decisions.json; ({}, "") when it is
+    missing or not as witness_first.py writes it."""
+    try:
+        res = json.loads(WITNESS_FIRST_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}, ""
+    if not isinstance(res, dict) or not isinstance(res.get("texts"), list):
+        return {}, ""
+    out = {}
+    for t in res["texts"]:
+        if isinstance(t, dict) and t.get("witness"):
+            out[str(t["witness"])] = str(t.get("key") or "")
+    return out, str(res.get("as_of") or "")
+
+
+def _bt_etext_rows() -> dict:
+    """DESK_BATCHES_2026_12_11: {doc: its e-text chip} for the dashboard's rows (/api/status): a scan with a witness
+    {"role": "scan", "witness", "site", "measured", "confirmed"}, a witness {"role": "witness", "scan", "site"}. Read
+    again only when one of the three files changes; {} on any error (the rows are never stopped by it)."""
+    try:
+        key = []
+        for p in (WITNESSES_LOG, WITNESS_FIRST_FILE, WITNESS_CONFIRMED_FILE):
+            try:
+                st = p.stat()
+                key.append((str(p), st.st_mtime_ns, st.st_size))
+            except OSError:
+                key.append((str(p), None))
+        key = tuple(key)
+        if _BT_ETEXT["key"] == key:
+            return _BT_ETEXT["res"]
+        wl, (mk, _a), cf = _bt_witnesses(), _bt_measured(), _bt_confirmed()
+        res = {}
+        for w, i in wl.items():
+            res[w] = {"role": "witness", "scan": i["scan"], "site": i["site"]}
+        for w, i in wl.items():
+            if i["scan"] not in res:   # the first witness of a scan (a witness is never a scan here)
+                res[i["scan"]] = {"role": "scan", "witness": w, "site": i["site"], "measured": mk.get(w, ""),
+                                  "confirmed": _bt_conf_key(cf, i["scan"], w)}
+        _BT_ETEXT.update(key=key, res=res)
+        return res
+    except Exception:
+        return {}
+
+
+def _bt_ledger(recs: list) -> list:
+    """DESK_BATCHES_2026_12_11: one row a submission, as witness_batch.py's open_batches and pending read the ledger:
+    {"state": pending | open | failed | collected | abandoned, "doc", "batch_id", "set", "n", "est", "spent",
+    "written", "at", "error"}, in the ledger's order. pending: a "submitting" line whose batch id was never recorded;
+    open: sent and neither collected nor abandoned."""
+    rows, by_set, by_batch = [], {}, {}
+
+    def new(r, state):
+        row = {"state": state, "doc": str(r.get("doc") or ""), "batch_id": str(r.get("batch_id") or ""),
+               "set": str(r.get("set") or ""), "n": _bt_int(r.get("n")), "est": _bt_num(r.get("est_usd")),
+               "spent": None, "written": None, "at": str(r.get("at") or r.get("submitted_at") or ""), "error": ""}
+        rows.append(row)
+        if row["set"]:
+            by_set[row["set"]] = row
+        if row["batch_id"]:
+            by_batch[row["batch_id"]] = row
+        return row
+
+    for r in recs:
+        ev, s, b = r.get("event"), str(r.get("set") or ""), str(r.get("batch_id") or "")
+        if ev == "submitting":
+            new(r, "pending")
+        elif ev == "submitted":
+            row = by_set.get(s) if s else None
+            if row is None or row["state"] != "pending":
+                row = new(r, "open")
+            row.update(state="open", batch_id=b, at=str(r.get("submitted_at") or r.get("at") or row["at"]))
+            if b:
+                by_batch[b] = row
+        elif ev == "failed":
+            row = by_set.get(s) if s else None
+            if row is None or row["state"] != "pending":
+                row = new(r, "failed")
+            row.update(state="failed", error=str(r.get("error") or "")[:300])
+        elif ev == "collected":
+            row = by_batch.get(b) if b else None
+            if row is None:
+                row = new(r, "collected")
+            cn = r.get("counts") if isinstance(r.get("counts"), dict) else {}
+            row.update(state="collected", spent=_bt_num(r.get("spent_usd")), written=_bt_int(cn.get("written")),
+                       at=str(r.get("at") or row["at"]))
+        elif ev == "abandoned":
+            row = (by_batch.get(b) if b else None) or (by_set.get(s) if s else None)
+            if row is None:
+                row = new(r, "abandoned")
+                row["est"] = _bt_num(r.get("frees_usd"))
+            elif row["state"] in ("open", "pending"):
+                row.update(state="abandoned")
+    return rows
+
+
+def _bt_credit() -> tuple:
+    """DESK_BATCHES_2026_12_11: (claude_engine.credit of the desk's database opened read-only, or None; the error)."""
+    dbp = pathlib.Path(DESK_DB)
+    if not dbp.exists():
+        return None, "the database is not here (%s)" % dbp
+    try:
+        import datetime as _dt
+        import claude_engine as _ce
+        _credit_env_fresh()   # DESK_FRESH_2026_11_11: the credit as .env has it now
+        con = sqlite3.connect(dbp.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)
+        try:
+            c = _ce.credit(con)
+        finally:
+            con.close()
+        c["line"] = _ce.credit_line(c)
+        c["today"] = (_ce.test_today() or _dt.date.today()).isoformat()
+        return c, ""
+    except Exception as ex:
+        return None, str(ex)[:200]
+
+
+def _bt_plan() -> dict:
+    """DESK_BATCHES_2026_12_11: the last plan Plan again kept ({"as_of", "out", "rc"}); {} when there is none or it is
+    not as this dashboard writes it."""
+    try:
+        p = json.loads(BATCH_PLAN_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(p, dict) or not isinstance(p.get("out"), str) or not isinstance(p.get("as_of") or "", str):
+        return {}
+    return p
+
+
+def _bt_keep_plan(job) -> None:
+    """DESK_BATCHES_2026_12_11: Plan again's output kept for /batches (data/witness_batch_plan.json, with its time);
+    written whole or not at all; never raises."""
+    try:
+        import datetime as _dt
+        BATCH_PLAN_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = BATCH_PLAN_FILE.with_name(BATCH_PLAN_FILE.name + ".tmp")
+        tmp.write_text(json.dumps({"as_of": _dt.datetime.now().isoformat(timespec="seconds"), "rc": job.rc,
+                                   "out": (job.out or "")[-60000:], "mark": "DESK_BATCHES_2026_12_11"},
+                                  ensure_ascii=False), encoding="utf-8")
+        os.replace(tmp, BATCH_PLAN_FILE)
+    except Exception:
+        pass
+
+
+def _bt_plan_rows(out: str) -> tuple:
+    """DESK_BATCHES_2026_12_11: ({witness: its plan line}, [the VERDICT, NEXT and ALSO lines]) of witness_batch.py's
+    plan as it prints it: {"send", "batch", "worst", "sync", "have", "of", "why", "warn", "elsewhere"} or {"refused"},
+    or {"unreadable": the line} when its figures do not read (that row only; the others as they are). "elsewhere":
+    the lines "N already in English in DOC (pages a-b): left out", with "(k of them inside translated spans)" when
+    there are (TRANSLATED_ELSEWHERE_2026_12_11); "warn": the WARNING lines under it (the map not found, a witness not
+    confirmed by you and sent by the passage rule, --force-undecided)."""
+    rows, tail, last = {}, [], None
+    for line in (out or "").splitlines():
+        m = _BT_SEND.match(line)
+        if m:
+            try:
+                last = rows[m.group(1)] = {"send": int(m.group(2)), "batch": float(m.group(3)),
+                                           "worst": float(m.group(4)), "sync": float(m.group(5)),
+                                           "have": int(m.group(6)), "of": int(m.group(7)),
+                                           "more": m.group(8).strip("; "), "why": "", "warn": "", "elsewhere": []}
+            except ValueError:
+                rows[m.group(1)], last = {"unreadable": line.strip()}, None
+            continue
+        m = _BT_REF.match(line)
+        if m:
+            rows[m.group(1)], last = {"refused": m.group(2).strip()}, None
+            continue
+        t = line.strip()
+        if line.startswith(("VERDICT: ", "NEXT: ", "ALSO: ")):
+            tail.append(t)
+            last = None
+        elif last is not None and t.startswith("WARNING") and line.startswith("  "):
+            last["warn"] = (last["warn"] + " " + t).strip()
+        elif last is not None and line.startswith(" " * 20) and t and _BT_ELSE.match(t):
+            last["elsewhere"].append(t)
+        elif last is not None and line.startswith(" " * 20) and t and not last["why"]:
+            last["why"] = t
+    return rows, tail
+
+
+def _bt_backup_cmd() -> str:
+    import datetime as _dt
+    return ('python scripts\\db_backup.py "data\\context.db" "D:\\backups\\context_pre_witnessbatch_%s.db"'
+            % _dt.date.today().strftime("%Y%m%d"))
+
+
+def _bt_next(w: str, scan: str, pr, led: list, ck: str, mk: str) -> list:
+    """DESK_BATCHES_2026_12_11: [(command, what it does)] for one witness, the first the one to run next."""
+    st = {r["state"] for r in led}
+    if "pending" in st:
+        return [("python scripts\\witness_batch.py --status", "a submission's batch id was not recorded: settle it first "
+                 "(it may have been made at Anthropic)")]
+    if "open" in st:
+        return [("python scripts\\witness_batch.py --status", "has its batch ended? (most end within an hour)"),
+                (_bt_backup_cmd(), "a backup first"),
+                ("python scripts\\witness_batch.py --collect --yes", "writes its English (free: it was paid when sent)")]
+    if pr and "send" in pr:
+        if not pr["send"]:
+            return [("python scripts\\witness_batch.py --doc %s" % w, "nothing left to send: its plan again (free)")]
+        import math as _math
+        usd = max(1, int(_math.ceil(pr["worst"] * 1.1)))
+        trial = pr["worst"] * min(50, pr["send"]) / pr["send"]
+        fu = " --force-undecided" if "--force-undecided" in pr.get("warn", "") else ""
+        return [("python scripts\\witness_batch.py --doc %s%s --submit --usd %d" % (w, fu, usd),
+                 "what would be sent (free, nothing sent)"),
+                ("python scripts\\witness_batch.py --doc %s --limit 50%s --submit --usd %d --yes"
+                 % (w, fu, max(1, int(_math.ceil(trial * 1.1)))), "a trial of 50 passages (paid: at most $%.2f)" % trial),
+                ("python scripts\\witness_batch.py --doc %s%s --submit --usd %d --yes" % (w, fu, usd),
+                 "sends it all (paid: at most $%.2f)" % pr["worst"])]
+    if pr and pr.get("unreadable"):
+        return [("python scripts\\witness_batch.py --doc %s" % w, "its plan again (free): its line could not be read")]
+    if pr and pr.get("refused"):
+        cmds = [(c, "from its plan") for c in _BT_CMD.findall(pr["refused"])]
+        one = "python scripts\\witness_batch.py --doc %s" % w
+        if one not in [c for c, _w in cmds]:   # TRANSLATED_ELSEWHERE_2026_12_11: --doc plans its gap passages alone
+            cmds.append((one, "its plan alone (free): --doc may send the passages with no English elsewhere on the desk, "
+                              "without your adopt"))
+        return cmds
+    if ck == "adopt":
+        return [("python scripts\\witness_batch.py --doc %s" % w, "its plan (free)")]
+    if ck == "scan":
+        return []
+    return [("python scripts\\witness_first.py --doc %s --show 20" % scan, "what differs (free)"),
+            ("python scripts\\witness_first.py --confirm %s --as adopt" % w, "adopt it, if it reads well (or on "
+             "/witness-first)")]
+
+
+def _bt_local_host() -> bool:
+    """DESK_BATCHES_2026_12_11: this desk addressed by its loopback name and the port it serves (the Host rule of
+    _wf_same_origin, for a page: a link from elsewhere may open it)."""
+    port = str(request.environ.get("SERVER_PORT") or "")
+    names = ("127.0.0.1", "localhost", "[::1]")
+    hosts = {n + ":" + port for n in names} | (set(names) if port in ("", "80") else set())
+    return request.remote_addr in ("127.0.0.1", "::1") and (request.host or "").lower() in hosts
+
+
+_BT_CSS = (".bt{max-width:1180px;margin:0 auto;padding:20px 16px 60px}.bt h2{font-size:14px;color:var(--gold);"
+           "margin:22px 0 8px;font-weight:700}.btbox{background:var(--card);border:1px solid var(--border);border-radius:8px;"
+           "padding:12px 14px;font-size:12.5px;line-height:1.6}.btbox b{color:var(--cream)}.btwarn{color:#e6c27a}"
+           ".btbad{color:#e8a3a3}.btgood{color:#9fd8b5}.btcopy{font-family:ui-monospace,Consolas,monospace;font-size:11px;"
+           "color:#9ec3ff;background:#0f1420;border:1px solid #23304a;border-radius:5px;padding:3px 7px;margin:3px 0;"
+           "display:block;user-select:all;-webkit-user-select:all;word-break:break-all;cursor:text}.btnote{color:var(--muted);"
+           "font-size:11px}.btst{display:inline-block;border-radius:5px;padding:1px 7px;font-size:11px;border:1px solid "
+           "var(--border)}.btst[data-s=open]{border-color:#3d4f6b;color:#a9c2e6}.btst[data-s=pending]{border-color:#7a3a3a;"
+           "color:#e8a3a3}.btst[data-s=collected]{border-color:#2f6b4a;color:#9fd8b5}.btst[data-s=failed]{color:#e8a3a3}"
+           ".btst[data-s=abandoned]{color:var(--muted)}pre.btout{white-space:pre-wrap;font-size:11px;color:var(--muted);"
+           "max-height:420px;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:8px;"
+           "margin-top:6px}")
+
+_BT_JS = r"""/* DESK_BATCHES_2026_12_11: Plan again: witness_batch.py --all-adopted (free, no model called) as a desk job */
+async function btPlan(btn){
+  var out = document.getElementById('btplanout');
+  var orig = btn.textContent; btn.disabled = true; btn.textContent = 'planning (free)...';
+  try{
+    var r = await fetch('/api/batches/plan', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({all_adopted: true})});
+    var d = await r.json();
+    if (!d.job){ out.textContent = 'Not started: ' + (d.error || 'unknown'); btn.disabled = false; btn.textContent = orig; return; }
+    for (var n = 0; n < 600; n++){
+      await new Promise(function(ok){ setTimeout(ok, 1000); });
+      var j = await (await fetch('/api/job/' + encodeURIComponent(d.job))).json();
+      out.textContent = ((j.out || '') + (j.err ? String.fromCharCode(10) + j.err : '')).slice(-4000);
+      if (j.error || j.state === 'done'){
+        if (j.ok) setTimeout(function(){ location.reload(); }, 1500);
+        else { btn.disabled = false; btn.textContent = orig; }
+        return;
+      }
+    }
+  }catch(e){ out.textContent = 'Request failed: ' + e; }
+  btn.disabled = false; btn.textContent = orig;
+}"""
+
+
+@app.get("/batches")
+def batches_page():
+    """DESK_BATCHES_2026_12_11: the English of the e-text witnesses by the Batch API, read only: the Claude credit, the
+    ledger (data/witness_batches.jsonl), the last plan and each witness's next command, to copy. Local only, by the
+    desk's own name and port. A file missing or malformed is said so, never raised."""
+    import html as _html
+    e = lambda s: _html.escape(str(s), quote=True)
+    if not _bt_local_host():
+        return Response("local only: open it at http://127.0.0.1:5057/batches", status=403, mimetype="text/plain")
+    try:
+        body = _bt_body(e)
+    except Exception as ex:   # the page never fails whole: what could not be read is said
+        body = '<div class="bt"><p class="btbad">This page could not be drawn: %s</p></div>' % e(
+            "%s: %s" % (type(ex).__name__, str(ex)[:300]))
+    return ("""<!doctype html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Batches and the credit</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0b0a08;--card:#161410;--card2:#1e1b16;--border:#2a271f;--gold:#c9952a;--cream:#ede4cc;--muted:#7a6d58}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--cream);font-family:'Inter',sans-serif;min-height:100vh}
+header{background:var(--card);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header a{color:var(--muted);font-size:12px;text-decoration:none}
+header a:hover{color:var(--gold)}
+header h1{font-size:18px;color:var(--gold);font-weight:700}
+.tr-rest{background:var(--card2);border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:5px 9px;font-family:'Inter',sans-serif;font-size:11.5px;font-weight:600;cursor:pointer}
+.tr-rest:hover{border-color:var(--gold);color:var(--gold)}
+.tr-rest:disabled{opacity:.6;cursor:default}
+""" + _SOURCES_CSS + _WF_CSS + _BT_CSS + """
+</style></head><body>
+<header><a href="/">Dashboard</a><a href="/library">Library</a><a href="/witness-first">The e-text first</a><a href="/sources">Sources &amp; repairs</a><a href="/path">The path</a><h1>Batches and the credit</h1></header>
+""" + body + """
+<script>
+""" + _BT_JS + """
+</script>
+</body></html>""")
+
+
+_BT_ROWS_END = ('<div class="srcwrap" style="margin-top:10px"><table class="srct"><thead><tr><th>Witness</th>'
+                '<th>Confirmed (<a href="/witness-first">the e-text first</a>)</th><th>The last plan</th><th>Batches</th>'
+                '<th>Next, to copy</th></tr></thead><tbody>%s</tbody></table></div>')
+_BT_NO_WITNESS = '<tr><td colspan="5" class="muted">No e-text witness (data\\witnesses.jsonl lists none).</td></tr>'
+
+
+def _bt_row(e, quote, usd, w: str, i: dict, pr, cf: dict, mk: dict, led: list) -> str:
+    """DESK_BATCHES_2026_12_11: one witness's row: what you confirmed, what was measured, its line in the last plan
+    (with what is left out as in English elsewhere, and its warnings), its batches and the next commands."""
+    scan = i["scan"]
+    ck, m = _bt_conf_key(cf, scan, w), mk.get(w, "")
+    lr = [r for r in led if r["doc"] == w]
+    if pr and "send" in pr:
+        pl = ('<b>send %d</b> passages: about %s, at most %s (synchronous %s)<br><span class="wfnum">English %d of %d'
+              '%s</span>%s%s%s' % (pr["send"], usd(pr["batch"]), usd(pr["worst"]), usd(pr["sync"]), pr["have"],
+                                   pr["of"], ("; " + e(pr["more"])) if pr["more"] else "",
+                                   ('<div class="wfwhy">%s</div>' % e(pr["why"])) if pr["why"] else "",
+                                   "".join('<div class="wfwhy">%s</div>' % e(x) for x in pr.get("elsewhere") or []),
+                                   ('<div class="btwarn">%s</div>' % e(pr["warn"])) if pr["warn"] else ""))
+    elif pr and pr.get("unreadable"):
+        pl = ('<span class="btbad">its line in the plan could not be read</span><div class="wfwhy">%s</div>'
+              % e(pr["unreadable"]))
+    elif pr:
+        pl = '<span class="btbad">refused</span><div class="wfwhy">%s</div>' % e(pr["refused"])
+    else:
+        pl = '<span class="muted">not in the last plan</span>'
+    ls = ", ".join("%s %s" % (r["state"], r["batch_id"] or r["set"]) for r in lr) or "-"
+    nx = "".join('<span class="btcopy">%s</span><span class="btnote">%s</span>' % (e(cmd), e(why))
+                 for cmd, why in _bt_next(w, scan, pr, lr, ck, m))
+    return ('<tr><td><a href="/repair/%s">%s</a><br><span class="muted">the e-text of %s (%s)</span></td>'
+            '<td>%s<br><span class="wfnum">measured: %s</span></td><td>%s</td><td><span class="wfnum">%s</span></td>'
+            '<td>%s</td></tr>' % (
+                e(quote(w, safe="")), e(w), e(scan), e(i["site"] or "e-text"),
+                ('<span class="wfok">%s</span>' % e(_BT_SHORT.get(ck, ck))) if ck else '<span class="muted">not '
+                'confirmed</span>', e(_BT_SHORT.get(m, m) or "not measured"), pl, e(ls),
+                nx or '<span class="muted">nothing: the scan stays the base</span>'))
+
+
+def _bt_led_row(e, usd, r: dict) -> str:
+    """DESK_BATCHES_2026_12_11: one submission's row of the ledger."""
+    return ('<tr><td><span class="btst" data-s="%s">%s</span></td><td>%s</td><td><span class="wfnum">%s</span>'
+            '<br><span class="btnote">set %s</span></td><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s%s</td>'
+            '</tr>' % (e(r["state"]), e(r["state"]), e(r["doc"]), e(r["batch_id"] or "(no batch id)"),
+                       e(r["set"] or "-"), r["n"], usd(r["est"]), usd(r["spent"]) if r["spent"] is not None else "-",
+                       r["written"] if r["written"] is not None else "-", e(r["at"].replace("T", " ")[:16]),
+                       ('<div class="btbad">%s</div>' % e(r["error"])) if r["error"] else ""))
+
+
+def _bt_out_html(e, out: str) -> tuple:
+    """DESK_BATCHES_2026_12_11: the last plan's whole text, escaped, its WARNING and REFUSE lines marked; (html, how
+    many marked)."""
+    lines, n = [], 0
+    for ln in (out or "").splitlines():
+        t = ln.lstrip()
+        if t.startswith(("WARNING", "REFUSE")):
+            n += 1
+            lines.append('<span class="%s">%s</span>' % ("btbad" if t.startswith("REFUSE") else "btwarn", e(ln)))
+        else:
+            lines.append(e(ln))
+    return "\n".join(lines), n
+
+
+def _bt_body(e) -> str:
+    """DESK_BATCHES_2026_12_11: the page's body."""
+    import datetime as _dt
+    from urllib.parse import quote
+    usd = lambda x: "$%.2f" % _bt_num(x)
+    h = ['<div class="bt"><p class="wfintro">The English of the e-text witnesses (a text code with <b>__w_</b>) by '
+         'Claude Sonnet through the Message Batches API: half the price of a call, the answers within 24 hours, '
+         'English only. This page reads and sends nothing. The paid steps (<b>--submit ... --yes</b>, '
+         '<b>--collect --yes</b>) stay on the command line: each line below is a PowerShell command to copy, from the '
+         'repository&#39;s folder. <b>--all-adopted</b> sends only the witnesses you confirmed "adopt" on '
+         '<a href="/witness-first" style="color:var(--gold)">the e-text first</a> (or released). <b>--doc</b> '
+         '&lt;witness&gt; plans one witness: with one translation per passage (TRANSLATED_ELSEWHERE_2026_12_11) it '
+         'may send, without your "adopt", only its passages that have no English yet; those already in English '
+         'elsewhere on the desk, or inside a span already translated, are left out, and its plan says how many and '
+         'where.</p>']
+    # the credit
+    c, cerr = _bt_credit()
+    recs, bad = _bt_jsonl(BATCH_LEDGER_FILE)
+    led = _bt_ledger(recs)
+    committed = sum(r["est"] for r in led if r["state"] in ("open", "pending"))
+    h.append("<h2>The Claude credit</h2><div class=\"btbox\">")
+    if c:
+        room = _bt_num(c.get("left")) - committed - _BT_RESERVE
+        try:
+            exp = _dt.date.fromisoformat(str(c.get("expires"))[:10])
+            days = (exp - _dt.date.fromisoformat(str(c.get("today") or _dt.date.today().isoformat()))).days
+            last = (exp - _dt.timedelta(days=_BT_DAYS)).isoformat()
+        except ValueError:
+            days, last = None, "?"
+        h.append("<div>%s</div>" % e(c.get("line") or ""))
+        h.append("<div>Sent and not collected (estimated, at most): <b>%s</b>; kept back: <b>%s</b>; room for a new "
+                 "batch: <b class=\"%s\">%s</b></div>" % (usd(committed), usd(_BT_RESERVE),
+                                                        "btgood" if room > 0 else "btbad", usd(room)))
+        if c.get("expired"):
+            h.append('<div class="btbad">The credit has expired: nothing is sent.</div>')
+        elif days is not None:
+            h.append('<div class="%s">%d day(s) to its end (%s): a batch may take 24 hours, so none is sent within %d '
+                     'days of it; the last submission by %s.</div>' % ("btwarn" if days <= 7 else "btnote", days,
+                                                                       e(c.get("expires")), _BT_DAYS, e(last)))
+    else:
+        h.append('<div class="btbad">The credit cannot be read here: %s</div>' % e(cerr))
+    h.append('<span class="btcopy">python scripts\\claude_engine.py --credit</span></div>')
+    # the ledger
+    h.append("<h2>The batches (data\\witness_batches.jsonl)</h2>")
+    tally = {}
+    for r in led:
+        tally[r["state"]] = tally.get(r["state"], 0) + 1
+    col = [r for r in led if r["state"] == "collected"]
+    est_c, spent_c = sum(r["est"] for r in col), sum(_bt_num(r["spent"]) for r in col)
+    wrote = sum(_bt_int(r["written"]) for r in col)
+    if not BATCH_LEDGER_FILE.exists():
+        h.append('<div class="btbox">No batch sent yet: the ledger is not there. The first, a trial of 50 passages, '
+                 'is offered on a witness&#39;s line below once the plan lets it be sent.</div>')
+    else:
+        h.append('<div class="wfchips">%s</div>' % "".join('<span>%s <b>%d</b></span>' % (e(s), tally[s])
+                                                          for s in _BT_STATES if tally.get(s)))
+        h.append('<div class="btbox">Collected: estimated at most <b>%s</b>, metered <b>%s</b> (%d passages written)%s.'
+                 ' Open and pending: at most <b>%s</b>.%s</div>' % (
+                     usd(est_c), usd(spent_c), wrote,
+                     ("; the meter at %.0f%% of the estimate" % (100.0 * spent_c / est_c)) if est_c > 0 else "",
+                     usd(committed), (' <span class="btwarn">%d line(s) of the ledger could not be read and are left '
+                                      'out.</span>' % bad) if bad else ""))
+        trs = ""
+        for r in reversed(led):
+            try:
+                trs += _bt_led_row(e, usd, r)
+            except Exception as ex:   # that row only: the others as they are
+                trs += '<tr><td colspan="8" class="btbad">A line of the ledger could not be shown: %s</td></tr>' % e(
+                    "%s: %s" % (type(ex).__name__, str(ex)[:200]))
+        h.append('<div class="srcwrap"><table class="srct"><thead><tr><th>State</th><th>Witness</th><th>Batch</th>'
+                 '<th>Requests</th><th>Estimate (at most)</th><th>Metered</th><th>Written</th><th>When</th></tr></thead>'
+                 '<tbody>%s</tbody></table></div>' % (trs or '<tr><td colspan="8" class="muted">The ledger has no '
+                                                           'submission.</td></tr>'))
+    # the plan, witness by witness
+    plan = _bt_plan()
+    prow, tail = _bt_plan_rows(plan.get("out") or "")
+    h.append("<h2>The plan, witness by witness</h2><div class=\"btbox\">")
+    if plan:
+        age = None
+        try:
+            age = (_dt.datetime.now() - _dt.datetime.fromisoformat(str(plan.get("as_of"))[:19])).total_seconds() / 3600
+        except ValueError:
+            pass
+        h.append("As of <b>%s</b>%s (witness_batch.py --all-adopted, free: no model is called).%s" % (
+            e(str(plan.get("as_of") or "?").replace("T", " ")), (" (%.0f h ago)" % age) if age is not None else "",
+            (' <span class="btwarn">Older than %d hours: plan again before you send.</span>' % _BT_STALE_H)
+            if age is None or age > _BT_STALE_H else ""))
+        if not prow and not tail:
+            h.append(' <span class="btwarn">The last plan printed no line this page can read: see its output below.'
+                     '</span>')
+    else:
+        h.append("Not planned here yet: press Plan again (free; it reads the database and prices each witness), or "
+                 "run it below.")
+    h.append('<div class="repairbar" style="margin-top:8px"><button class="tr-rest" onclick="btPlan(this)">Plan again '
+             '(free)</button><span class="btcopy">python scripts\\witness_batch.py --all-adopted</span>'
+             '<div class="btnote">Plan again calls no model and sends nothing; it writes the last plan '
+             '(data\\witness_batch_plan.json) and witness_batch.py may write its caches in data\\elsewhere\\ '
+             '(which passages are in English elsewhere; free).</div>'
+             '<pre class="btout" id="btplanout"></pre></div></div>')
+    wl = _bt_witnesses()
+    mk, mas = _bt_measured()
+    cf = _bt_confirmed()
+    trs = ""
+    for w, i in wl.items():
+        try:
+            trs += _bt_row(e, quote, usd, w, i, prow.get(w), cf, mk, led)
+        except Exception as ex:   # that row only: the others as they are
+            trs += '<tr><td>%s</td><td colspan="4" class="btbad">This row could not be read: %s</td></tr>' % (
+                e(w), e("%s: %s" % (type(ex).__name__, str(ex)[:200])))
+    h.append(_BT_ROWS_END % (trs or _BT_NO_WITNESS))
+    if mas:
+        h.append('<p class="btnote" style="margin-top:6px">Measured on %s (data\\witness_decisions.json).</p>'
+                 % e(mas.replace("T", " ")))
+    if tail:
+        h.append('<div class="btbox" style="margin-top:10px">%s</div>' % "".join(
+            "<div>%s</div>" % e(t) for t in tail))
+    if plan.get("out"):
+        body, nw = _bt_out_html(e, plan["out"])
+        h.append('<details class="wfex"%s><summary>The last plan&#39;s whole text%s</summary><pre class="btout">%s</pre>'
+                 '</details>' % (" open" if nw else "", (" (%d line(s) with WARNING or REFUSE, marked)" % nw) if nw
+                                 else "", body))
+    h.append("<h2>The commands, in order</h2><div class=\"btbox\">"
+             '<span class="btcopy">python scripts\\witness_batch.py --all-adopted</span><span class="btnote">the plan '
+             '(free)</span><span class="btcopy">python scripts\\witness_batch.py --status</span><span class="btnote">the '
+             'batches open or pending, and the credit (asks Anthropic, free)</span><span class="btcopy">%s</span>'
+             '<span class="btnote">a backup before a collect</span><span class="btcopy">python scripts\\witness_batch.py '
+             '--collect</span><span class="btnote">what the ended batches hold (nothing written)</span>'
+             '<span class="btcopy">python scripts\\witness_batch.py --collect --yes</span><span class="btnote">their '
+             'English written</span></div></div>' % e(_bt_backup_cmd()))
+    return "".join(h)
+
+
+@app.post("/api/batches/plan")
+def api_batches_plan():
+    """DESK_BATCHES_2026_12_11: Plan again: witness_batch.py --all-adopted (free: no model, nothing sent) as a
+    desk job (kind repair, mode batch_plan); its output kept for /batches (_bt_keep_plan). The rules of
+    /api/witness-first/confirm: local only, a JSON request from this desk's own page; refused while a plan runs."""
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return jsonify({"error": "local only"}), 403
+    if not request.is_json or not _wf_same_origin():
+        return jsonify({"error": "a JSON request from this desk's own page only"}), 403
+    with JOBS_LOCK:
+        busy = [j.id for j in JOBS.values() if j.ok is None and j.mode == "batch_plan"]
+    if busy:
+        return jsonify({"error": "a plan is running already: wait for it to end", "running": busy[0]}), 409
+    return jsonify({"job": launch("repair", "corpus", py(script("witness_batch.py"), "--all-adopted"),
+                                  then=_bt_keep_plan, mode="batch_plan"), "kind": "repair", "step": "batch_plan"})
 
 
 REDEEM_FILE = ROOT / "data" / "redeem.json"   # REDEEM_2026_10_14: written by scripts/redeem.py

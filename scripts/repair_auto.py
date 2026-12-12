@@ -436,6 +436,42 @@ def to_translate(db: Path, doc: str):
         con.close()
 
 
+def elsewhere_left(db: Path, doc: str, st: dict) -> int:
+    """TRANSLATED_ELSEWHERE_2026_12_11: of a text's passages without English, how many translate_passages.py leaves
+    out as in English elsewhere on the desk: when its English run said so today, the number it said ("nothing to
+    translate: N left out (elsewhere), M inside translated spans": N + M); else those of its kept map (elsewhere/<doc>.json
+    beside the database, read as the scripts read it: of this database's stamp and their rules) still without English;
+    nothing when that map is stale, of other rules, or does not read."""
+    seen = ((st.get("seen") or {}).get("elsewhere") or {}).get(doc)
+    if seen:
+        return int(seen.get("left") or 0)
+    try:
+        if str(SCRIPTS) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS))
+        import elsewhere as el
+        kept = el.read_kept(Path(db).resolve().parent / "elsewhere", doc, Path(db), el.rules())
+        ids = [int(k) for k in ((kept or {}).get("map") or {})]
+    except Exception:   # no elsewhere.py, or its map does not read: nothing is counted as left out
+        return 0
+    if not ids:
+        return 0
+    try:
+        con = sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True, timeout=10)
+    except sqlite3.Error:
+        return 0
+    try:
+        n = 0
+        for k in range(0, len(ids), 500):
+            part = ids[k:k + 500]
+            n += con.execute("SELECT COUNT(*) FROM passages WHERE id IN (%s) AND TRIM(COALESCE(translation, '')) = ''"
+                             % ",".join("?" * len(part)), part).fetchone()[0]
+        return int(n)
+    except sqlite3.Error:
+        return 0
+    finally:
+        con.close()
+
+
 def doc_known(db: Path, doc: str) -> bool:
     try:
         con = sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)
@@ -707,7 +743,9 @@ def translate_round(a, p: Paths, cfg: dict, st: dict, c, left_cap: float, log_re
     reg = register(p.verdicts)
     price = passage_price(p.db)
     jobs = None
-    for doc, t in sorted(cfg["translate"].items(), key=lambda kv: str(kv[1].get("set_at", ""))):
+    order = sorted(cfg["translate"].items(), key=lambda kv: str(kv[1].get("set_at", "")))
+    while order:   # TRANSLATED_ELSEWHERE_2026_12_11: a list, so that a text comes again for its Hindi
+        doc, t = order.pop(0)
         if t.get("done"):
             continue
         if isinstance(t.get("held"), dict):   # refused once (exit 3 or 4): asked again only when you allow it again
@@ -727,7 +765,8 @@ def translate_round(a, p: Paths, cfg: dict, st: dict, c, left_cap: float, log_re
         n = to_translate(p.db, doc)
         if n is None:
             continue
-        if n == (0, 0):
+        n = (max(0, n[0] - elsewhere_left(p.db, doc, st)), n[1])   # TRANSLATED_ELSEWHERE_2026_12_11: what is in
+        if n == (0, 0):                                            # English elsewhere is not English to make
             if not a.dry_run:
                 got = read_json(p.cfg, {})
                 if isinstance(got, dict) and isinstance(got.get("translate"), dict) and doc in got["translate"]:
@@ -747,7 +786,12 @@ def translate_round(a, p: Paths, cfg: dict, st: dict, c, left_cap: float, log_re
         if jobs:   # the dashboard runs a job (perhaps this text's translation): not now
             print("%s: translating %s waits: the dashboard runs %d job(s)" % (MARK, doc, len(jobs)))
             return None
-        lang, need = ("en", n[0]) if n[0] else ("hi", n[1])
+        if ((st.get("seen") or {}).get("elsewhere") or {}).get(doc):   # TRANSLATED_ELSEWHERE_2026_12_11: its English
+            if not n[1]:                                               # run said nothing to translate today: its
+                continue                                               # Hindi, else nothing more today (not done)
+            lang, need = "hi", n[1]
+        else:
+            lang, need = ("en", n[0]) if n[0] else ("hi", n[1])
         spend = min(float(cfg["translate_round_usd"]), left_doc, left_cap)
         limit = max(1, min(need, int(spend / max(price, 1e-6))))
         argv = [PY, SCRIPTS / "translate_passages.py", "--db", p.db, "--doc", doc, "--engine", ENGINE_TR,
@@ -769,15 +813,28 @@ def translate_round(a, p: Paths, cfg: dict, st: dict, c, left_cap: float, log_re
         once = next((x.strip() for x in keep if "REFUSING (GRETIL_FIRST_P0_2026_12_11)" in x), "") if rc == 4 else ""
         if once:   # GRETIL_FIRST_P0_2026_12_11: one translation per text: the owner confirms; not held, nothing spent
             rec["verdict"] = once[:300]
+        held_ = next((x.strip() for x in keep if "the text-level rule holds:" in x), "") if once else ""
+        gone = next((x.strip() for x in keep if "nothing to translate:" in x and "elsewhere" in x), "") \
+            if rc == 0 and lang == "en" else ""   # TRANSLATED_ELSEWHERE_2026_12_11: its English left is elsewhere
+        if gone:
+            rec["verdict"] = gone[:300]
         log_rec(rec)
         st["did_translate"] = rec
+        if gone:   # not asked for English again today (seen is new each day); its Hindi now, when it has some to make
+            m_ = re.search(r"nothing to translate: (\d+) left out \(elsewhere\), (\d+) inside translated spans", gone)
+            st.setdefault("seen", {}).setdefault("elsewhere", {})[doc] = {
+                "say": gone[:300], "left": (int(m_.group(1)) + int(m_.group(2))) if m_ else 0}
+            if n[1]:
+                order.insert(0, (doc, t))
+            continue
         if once:
             scan, want = doc.split("__w_")[0], ("adopt" if "__w_" in doc else "scan")
             meas = measured(p.decisions)
             meas = meas.get(doc) or meas.get(scan) or ""
-            say_ = "translating %s: one translation per text: %s; %s" % (
+            say_ = "translating %s: one translation per text: %s; %s%s" % (
                 doc, once[:300].rstrip("."), ("confirm with %s" % confirm_cmd(scan, meas, want, strict=True)) if meas else
-                "compare first: python scripts\\witness_first.py --doc %s, then confirm on /witness-first" % scan)
+                "compare first: python scripts\\witness_first.py --doc %s, then confirm on /witness-first" % scan,
+                ("; %s" % held_[held_.index("the text-level rule holds:"):][:300]) if held_ else "")   # TRANSLATED_ELSEWHERE
             st["asks"].append({"kind": "decision", "doc": doc, "say": say_})
             st.setdefault("seen", {}).setdefault("once", {})[doc] = {"say": say_, "confirmed": conf_now}
             continue   # printed with the asks; the next text opted in may go

@@ -94,3 +94,9 @@ phase is built, tested and released as the desk's other work is (a patch, its te
    $15 kept back; the last submission by 6 Jan.
 4. The site: yes, with the GRETIL credit (C32), and one frontend for the site and an offline app
    (docs\FRONTEND_ONE_2026-12-11.md).
+
+## One translation per passage, 11 Dec before midnight (DOCS132_2026_12_11)
+
+Phase 2 sends only what is in English nowhere on the desk (TRANSLATED_ELSEWHERE_2026_12_11, scripts\elsewhere.py):
+passages already in full English in another text, and short runs inside such a span, are left out; a text whose own
+scan or witness is already translated stays refused. The untouched texts come first (docs\UNTOUCHED_2026-12-11.md).

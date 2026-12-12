@@ -516,6 +516,7 @@ class TheOneTranslation(unittest.TestCase):
         argv = [S / "translate_passages.py", "--db", self.db, "--progress", t / "p.json", "--config", t / "c.json",
                 "--engine", "none:none"] + list(extra)
         return run(argv, t, dict({"SA_SOURCE_VERDICTS": str(t / "v.jsonl"), "SA_INBOX_DIR": str(t / "inbox"),
+                                  "SA_INCLUDE_ELSEWHERE": "1",   # TRANSLATED_ELSEWHERE_2026_12_11 came after: the text-level rule
                                   "SA_WITNESS_CONFIRMED": str(t / "wc.jsonl"), "SA_WITNESS_DECISIONS": str(t / "wd.json")},
                                  **(env or {})))
 

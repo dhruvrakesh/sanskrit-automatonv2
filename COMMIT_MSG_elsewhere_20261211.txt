@@ -1,0 +1,23 @@
+One translation per passage; the desk's menus and /batches; the site's kits; the untouched texts (TRANSLATED_ELSEWHERE, DESK_BATCHES, ADMIN_STATUS_C30C, WITNESS_CREDIT, DOCS132 2026_12_11)
+
+- TRANSLATED_ELSEWHERE (patch_translated_elsewhere; scripts/elsewhere.py): a passage already in full English in
+  another text on the desk, or inside a short span between such passages, is left out of witness_batch.py and of
+  translate_passages.py's whole-text English runs; the rest of a text may go without an owner "adopt"; a text whose
+  own scan or witness is already translated stays refused. --list shows every passage left out; --include-elsewhere
+  and --include-from bring them back. repair_auto.py reads "nothing to translate" as done for the day and keeps the
+  Hindi step; bench_mitra.py's arms compare the same passages. The Satapatha no longer pays again for Kanda 14.4-14.9.
+- DESK_BATCHES (patch_desk_batches): "E-text first" under Texts and "Batches" under Translate; /batches shows the
+  credit and its room, the ledger, the last plan with its full text and warnings, and each witness's next command;
+  "Plan again (free)"; GRETIL chips on the Library rows.
+- The site: docs/srangam/ADMIN_STATUS_C30C_2026-12-11 with scripts/patch_srangam_admin_status_c30c_2026_12_11.py and
+  docs/cloud/C30c_admin_status_findings_2026-12-11.sql (the Desk and site page: every 2 hours; our findings
+  counted); docs/srangam/WITNESS_CREDIT_2026-12-11 with scripts/patch_srangam_witness_credit_2026_12_11.py (the
+  e-text credit, the same change as the 11 Dec diff, in kit form).
+- docs/UNTOUCHED_2026-12-11.md: the texts not yet ingested or without English, ranked, the overlaps, and verified
+  commands for the free ingestion steps.
+- tests: test_translated_elsewhere, test_desk_batches, test_c30c_witness_credit, test_docs132; test_witness_batch,
+  test_gretil_first_p0 and test_bench_desk follow the patch.
+- DOCS132: ASKS section 44, STATE 66, RUNBOOK "11 Dec, before midnight".
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012GV6prdH83N35cbruZzgTk

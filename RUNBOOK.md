@@ -3197,3 +3197,46 @@ docs\ASKS_2026-10-22.md, section 43; docs\GRETIL_FIRST_2026-12-11.md; docs\FRONT
    smriti_17gautama_smriti__w_gretil and smriti_14manu_smriti_seg__w_gretil (gandharva_veda_natya_shastra__w_gretil
    after your decision); `python scripts\corpus_sync.py` (read its WITNESS: lines), then `python scripts\corpus_sync.py
    --apply --max-mb 50` until it sends nothing; C32's block 3.
+
+## 11 Dec, before midnight: one translation per passage; the screens; the untouched texts (TRANSLATED_ELSEWHERE, DESK_BATCHES, ADMIN_STATUS_C30C, WITNESS_CREDIT, DOCS132_2026_12_11)
+
+docs\ASKS_2026-10-22.md, section 44; docs\UNTOUCHED_2026-12-11.md. It replaces steps 5 to 8 of "11 Dec, late"
+(the batches as planned there, and the git apply of the site's diff). In this order:
+
+1. The desk, from the repository's folder, with no desk job running:
+   `python scripts\patch_translated_elsewhere_2026_12_11.py --check`, then without;
+   `python scripts\patch_desk_batches_2026_12_11.py --check`, then without;
+   `python scripts\patch_docs132_2026_12_11.py --check`, then without;
+   `python -m unittest tests.test_translated_elsewhere_2026_12_11 tests.test_witness_batch_2026_12_11
+   tests.test_gretil_first_p0_2026_12_11 tests.test_bench_desk_2026_10_16 tests.test_desk_batches_2026_12_11
+   tests.test_c30c_witness_credit_2026_12_11 tests.test_docs132_2026_12_11 tests.test_docs131_2026_12_11`;
+   release.ps1 with COMMIT_MSG_elsewhere_20261211.txt (the dry run, then -Apply once);
+   `powershell -ExecutionPolicy Bypass -File scripts\restart_dashboard.ps1`.
+2. Free checks: `python scripts\witness_first.py`; `python scripts\elsewhere.py --doc satapatha_madhyandina__w_gretil
+   --list --limit 40`; open http://127.0.0.1:5057/batches and press "Plan again (free)"; open /witness-first.
+3. Rights (free): `python scripts\repair_text.py --doc ramayana_ramayana1_bala --withdraw "the scan's page 1: (c) 2003
+   Cosmic Software and Vedic Engineering, for on-line use only, distribution prohibited; GRETIL's Ramayana (CC BY-NC-SA
+   4.0) instead"`; `python scripts\corpus_sync.py`, then `python scripts\corpus_sync.py --apply`.
+4. The untouched texts, free (docs\UNTOUCHED_2026-12-11.md, the commands part, with its backup first): the Samba and
+   Saura Puranas (merge, re-ingest, then into verses), the Lalitavistara and the Rgveda's Aufrecht samhita from the
+   local zip (gretil_library.py --extract, then etext_witness.py), GRETIL's Ramayana, the Saradatilaka II (split,
+   withdraw first, Tesseract), the Vrddha-Harita's old pages (about $0.34-0.78 of vision).
+5. The paid queue (Batch API, English only; the credit keeps $15 back; the last submission by 6 Jan 2027):
+   `python scripts\db_backup.py "data\context.db" "D:\backups\context_pre_witnessbatch_20261212.db"`;
+   a trial: `python scripts\witness_batch.py --doc markandeya_purana__w_gretil --limit 50 --submit --usd 1 --yes`;
+   `python scripts\witness_batch.py --status` until it has ended, then `python scripts\witness_batch.py --collect
+   --yes`; read the 50 in the Library. Then, each with its plan first (the same line without --submit):
+   `python scripts\witness_batch.py --doc markandeya_purana__w_gretil --submit --usd 11 --yes`;
+   `python scripts\witness_batch.py --doc satapatha_madhyandina__w_gretil --submit --usd 36 --yes`;
+   `python scripts\witness_batch.py --doc smriti_06yagyavalkya_smriti__w_gretil --submit --usd 4 --yes`;
+   `python scripts\witness_batch.py --doc Bodhicaryavatara__w_gretil --submit --usd 3 --yes`;
+   if you accept it: `python scripts\witness_batch.py --doc upapurana_narasimha_purana__w_gretil --submit --usd 14 --yes`;
+   the Rgveda once its samhita is in: `python scripts\witness_batch.py --doc 476948-Rgveda-samhita_Vol-ii__w_gretilsam`
+   (its plan gives the ceiling). --collect --yes after each batch has ended.
+6. The site: paste docs\cloud\C30c_admin_status_findings_2026-12-11.sql (B1, the change, A1, A2: one block a paste); in
+   D:\srangam-42267 `git pull --ff-only`; `python "D:\Sanksrit Automatons\sanskrit-automatonv2\scripts\patch_srangam_admin_status_c30c_2026_12_11.py"
+   --check`, then without; paste docs\cloud\C32_WITNESS_CREDIT.sql (blocks 1, 2, 3); `python "D:\Sanksrit
+   Automatons\sanskrit-automatonv2\scripts\patch_srangam_witness_credit_2026_12_11.py" --check`, then without (not the
+   git apply of the diff: the kit is the same change); `npm run typecheck`, `npx vitest run`, `npm run build`; git add
+   the files the two patchers printed; commit, push; Publish in Lovable (never "Fix" or "Fix all"); open
+   /admin/desk-site.

@@ -36,7 +36,8 @@ PRE = "Here is the translation of the verse, adhering to your specified principl
 
 ENV = {"SA_CLAUDE_CREDIT_USD": "190", "SA_CLAUDE_CREDIT_SINCE": "2026-10-15", "SA_CLAUDE_CREDIT_EXPIRES": "2027-01-08",
        "ANTHROPIC_API_KEY": "test-key-not-real", "SA_NO_DOTENV": "1", "PYTHONDONTWRITEBYTECODE": "1",
-       "SA_TEST_TODAY": "2026-10-20"}   # as tests/__init__.py: the tests' own day
+       "SA_TEST_TODAY": "2026-10-20",   # as tests/__init__.py: the tests' own day
+       "SA_INCLUDE_ELSEWHERE": "1"}     # TRANSLATED_ELSEWHERE_2026_12_11 came after: these tests are of the text-level rule
 
 
 # ---------------------------------------------------------------- the fake SDK (no network)
@@ -799,7 +800,9 @@ class ThePatcher(unittest.TestCase):
                                             text=True)
             self.assertIn("CHECK OK: 2 file(s)", run("--check").stdout)
             self.assertEqual(run().returncode, 0)
-            self.assertEqual((t / "scripts" / "witness_batch.py").read_bytes(), (SCRIPTS / "witness_batch.py").read_bytes())
+            later = sorted(SCRIPTS.glob("witness_batch.py.bak_elsewhere_*"))   # TRANSLATED_ELSEWHERE_2026_12_11 came after
+            self.assertEqual((t / "scripts" / "witness_batch.py").read_bytes(),
+                             (later[0] if later else SCRIPTS / "witness_batch.py").read_bytes())
             for rel in ("scripts/witness_batch.py", "tests/test_witness_batch_2026_12_11.py"):
                 (t / rel).write_bytes((t / rel).read_bytes().replace(b"\n", b"\r\n"))   # as git may check it out
             self.assertIn("Nothing to do", run().stdout)

@@ -25,6 +25,20 @@ SA_ALLOW_BOTH=1). One verse (--only-page) is never refused. The owner's confirme
 (data/witness_confirmed.jsonl, the latest line a scan; SA_WITNESS_CONFIRMED names another file)
 lets through the witness it adopts and a scan it keeps as the base ("scan"); the measured decision
 (data/witness_decisions.json; SA_WITNESS_DECISIONS) is only named in the refusal.
+
+TRANSLATED_ELSEWHERE_2026_12_11 (the owner, 11 Dec: one translation per passage), the default for a
+whole-text English run: this text's passages that scripts/elsewhere.py finds in a full English
+elsewhere on the desk (another text, its own scan or witness, the scholarly English), and those
+inside a span so translated, are skipped, how many and where said (its map kept in
+elsewhere/<doc>.json beside the database while the database's time and size are unchanged). The
+rest is then translated without the refusal above, unless its own scan or witness has English on
+80% of it or more and more than 2% of this text is not explained (the matching is then in doubt:
+the refusal holds). Measured on 11 Dec: 91-100% of the passages known to be translated elsewhere
+are found; what is not found is translated again. --include-elsewhere (or SA_INCLUDE_ELSEWHERE=1)
+restores the text-level rule as it was; --include-from <doc> lets one text's English not count;
+with --both (SA_ALLOW_BOTH=1) the text's own scan and witnesses do not count as elsewhere. A map
+that cannot be made: the refusal holds. --only-page, --retranslate, --only-lacuna and the other
+languages are as they were; a passage cleared by a heal (translation_history) is never left out.
 """
 from __future__ import annotations
 import argparse, sqlite3, time, sys, json, os
@@ -298,6 +312,75 @@ def _one_translation(con, doc, lang="en", confirmed=None, measured=None):
     return None
 
 
+def _elsewhere_on(args):
+    """TRANSLATED_ELSEWHERE_2026_12_11: one translation per passage, for a whole-text English run (not --only-page,
+    --retranslate or --only-lacuna), unless --include-elsewhere or SA_INCLUDE_ELSEWHERE=1."""
+    return not (args.only_page is not None or (args.lang or "en").strip() != "en" or args.retranslate
+                or args.only_lacuna or args.include_elsewhere
+                or os.environ.get("SA_INCLUDE_ELSEWHERE", "").strip().lower() in ("1", "true", "yes"))
+
+
+def _elsewhere_map(con, args):
+    """TRANSLATED_ELSEWHERE_2026_12_11: scripts/elsewhere.py's map of this text's passages without English that are
+    in a full English elsewhere on the desk (kept in elsewhere/<doc>.json beside the database while its time and size
+    are unchanged); with --both (SA_ALLOW_BOTH=1) its own scan and witnesses do not count, nor the texts of
+    --include-from. None when it cannot be made (said)."""
+    try:
+        import elsewhere as _elsewhere_mod
+        both = args.both or os.environ.get("SA_ALLOW_BOTH", "") in ("1", "true", "yes")
+        ex = (_elsewhere_mod.partners(con, args.doc) if both else []) + list(args.include_from or [])
+        res = _elsewhere_mod.for_docs(con, args.db, [args.doc], cache_dir=Path(args.db).resolve().parent / "elsewhere",
+                                      exclude={args.doc: ex} if ex else None)[args.doc]
+    except Exception as e:
+        print("  [ELSEWHERE] the passages in English elsewhere could not be found (%s: %s)"
+              % (type(e).__name__, str(e)[:200]))
+        return None
+    print("  [ELSEWHERE] one translation per passage (TRANSLATED_ELSEWHERE_2026_12_11): %d of this text's %d "
+          "passage(s) without English are left out (found %d, inside translated spans %d, scholarly %d; %s)" % (
+              res.get("left_out", 0), res["candidates"], res["found"], res.get("span", 0), res.get("scholar", 0),
+              ("its map of %s, kept" % res.get("as_of")) if res.get("kept") else
+              ("found in %.1f s" % float(res.get("seconds") or 0))))
+    return res
+
+
+def _elsewhere_hold(con, doc, res):
+    """TRANSLATED_ELSEWHERE_2026_12_11: why the text-level refusal still holds ("" when the passages answer for it):
+    no map, or elsewhere.text_level (its own scan or witness has English on 80% of it or more, and more than 2% of
+    this text is not explained)."""
+    if res is None:
+        return "the passages in English elsewhere could not be found"
+    try:
+        import elsewhere as _elsewhere_mod
+        return _elsewhere_mod.text_level(con, doc, res)
+    except Exception as e:
+        return "the text-level measure failed (%s: %s)" % (type(e).__name__, str(e)[:200])
+
+
+def _leave_out_elsewhere(todo, res, doc):
+    """TRANSLATED_ELSEWHERE_2026_12_11: (todo less its passages in English elsewhere, {"found": n, "span": n,
+    "scholar": n} left out); each text where they are is said, with its pages."""
+    m = res.get("map") or {}
+    keep, by, kinds = [], {}, {"found": 0, "span": 0, "scholar": 0}
+    for t in todo:
+        e = m.get(t[0])
+        if e is None:
+            keep.append(t)
+            continue
+        how = (list(e) + [None, "found"])[3] or "found"
+        kinds[how] = kinds.get(how, 0) + 1
+        r = by.setdefault(e[0], [0, e[1], e[1], 0])
+        r[0], r[1], r[2] = r[0] + 1, min(r[1], e[1]), max(r[2], e[1])
+        r[3] += how == "span"
+    for o, (n, p1, p2, sp) in sorted(by.items(), key=lambda kv: (-kv[1][0], kv[0])):
+        print("  [ELSEWHERE] %d verse(s) skipped: already in English in %s (%s)%s"
+              % (n, o, ("page %s" % p1) if p1 == p2 else ("pages %s-%s" % (p1, p2)),
+                 ("; %d of them inside translated spans" % sp) if sp else ""))
+    if by:
+        print("  [ELSEWHERE] python scripts\\elsewhere.py --doc %s --list shows each; --include-elsewhere (or "
+              "SA_INCLUDE_ELSEWHERE=1) translates them as well" % doc)
+    return keep, kinds
+
+
 def _debris_guard(con, doc, debris_max, inbox=None):
     """A refusal message when the doc's stored text is repairable Tesseract debris, else None."""
     _st = _source_state(doc)   # REPAIR_HEAL_2026_10_11: "translate as is" was decided for this text
@@ -400,7 +483,13 @@ def main():
                          "withdrawn or set aside (env SA_ALLOW_HELD=1 does the same)")
     ap.add_argument("--both", action="store_true",
                     help="GRETIL_FIRST_P0_2026_12_11: translate this text though its other copy (its scan, or its "
-                         "e-text witness) has the translation already (env SA_ALLOW_BOTH=1 does the same)")
+                         "e-text witness) has the translation already (env SA_ALLOW_BOTH=1 does the same)"
+                         "; its own copies then do not count as elsewhere (TRANSLATED_ELSEWHERE_2026_12_11)")
+    ap.add_argument("--include-elsewhere", action="store_true",
+                    help="TRANSLATED_ELSEWHERE_2026_12_11: the text-level rule as it was: translate also the "
+                         "passages already in English elsewhere on the desk (env SA_INCLUDE_ELSEWHERE=1 does the same)")
+    ap.add_argument("--include-from", action="append", default=[], metavar="DOC",
+                    help="TRANSLATED_ELSEWHERE_2026_12_11: this text's English does not count as elsewhere")
     ap.add_argument("--debris-max", type=float, default=float(os.environ.get("SA_DEBRIS_MAX") or 30.0),
                     help="TRANSLATE_DEBRIS_GUARD_2026_10_04: refuse above this %% of debris passages")
     ap.add_argument("--reference", choices=["auto", "none"], default="auto",
@@ -436,10 +525,11 @@ def main():
         if _held:
             print(_held)
             sys.exit(4)
+    _twice = None
     if (args.only_page is None and not args.both
             and os.environ.get("SA_ALLOW_BOTH", "") not in ("1", "true", "yes")):   # GRETIL_FIRST_P0_2026_12_11
         _twice = _one_translation(con, args.doc, (args.lang or "en").strip())
-        if _twice:
+        if _twice and not _elsewhere_on(args):   # TRANSLATED_ELSEWHERE_2026_12_11: else decided after the guards
             print(_twice)
             sys.exit(4)
     if (args.only_page is None and not args.allow_debris
@@ -448,6 +538,16 @@ def main():
         if _msg:
             print(_msg)
             sys.exit(3)
+    _elsewhere = _elsewhere_map(con, args) if _elsewhere_on(args) else None   # TRANSLATED_ELSEWHERE_2026_12_11
+    if _twice:   # TRANSLATED_ELSEWHERE_2026_12_11: the text-level refusal, unless the passages answer for it
+        _hold = _elsewhere_hold(con, args.doc, _elsewhere)
+        if _hold:
+            print(_twice)
+            print("  [ELSEWHERE] the text-level rule holds: %s" % _hold)
+            sys.exit(4)
+        print("  [ELSEWHERE] GRETIL_FIRST_P0_2026_12_11 would refuse this text (its other copy has English): one "
+              "translation per passage instead: its passages in English elsewhere are skipped (below); "
+              "--include-elsewhere restores the refusal")
 
     base_engine = args.engine or None
 
@@ -600,6 +700,10 @@ def main():
             continue
         todo.append((rowid, page_no, idx, cleaned, rest))
 
+    _el_left = {}
+    if _elsewhere is not None and todo:   # TRANSLATED_ELSEWHERE_2026_12_11
+        todo, _el_left = _leave_out_elsewhere(todo, _elsewhere, args.doc)
+
     if args.limit:
         todo = todo[:args.limit]
 
@@ -613,6 +717,17 @@ def main():
         print(f"  [PARKED] {n_parked} verse(s) skipped: only the lacuna token on "
               f"{args.park_after}+ runs under this prompt - re-OCR them, or pass "
               f"--retry-illegible")
+    if not todo and sum(_el_left.values()):   # TRANSLATED_ELSEWHERE_2026_12_11: done, not to be asked again today
+        _say = ("nothing to translate: %d left out (elsewhere), %d inside translated spans"
+                % (_el_left.get("found", 0) + _el_left.get("scholar", 0), _el_left.get("span", 0)))
+        print("[NOTHING] doc %r: %s; --include-elsewhere translates them as well" % (args.doc, _say))
+        _write_progress({
+            "status": "empty", "reason": "nothing_todo", "doc": args.doc,
+            "message": "Nothing to translate in %s: %s (TRANSLATED_ELSEWHERE_2026_12_11)." % (TGT, _say),
+            "verses_done": 0, "verses_total": 0,
+            "skipped_quality": 0, "errors": 0, "recent": [],
+        })
+        return
     if not todo:
         # Passages exist, but none are translatable right now: either every verse
         # already has a translation in this language, or the remaining source text

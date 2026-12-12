@@ -242,11 +242,13 @@ select.engine-select:focus{outline:none;border-color:var(--gold)}
       <a class="btn-refresh" href="/desk" target="_blank" style="text-decoration:none;margin-right:6px" title="TRANSLATION_DESK_2026_10_17: every text by its stage (the scholarly edition, ready to translate, translated, the reading first), and the scholarly English begun from its page">&#128221; Desk</a>
       <a href="/path" target="_blank" title="NAV_MENUS_2026_10_18">&#129517; Path<span class="tn-d">each text's next step, and why</span></a>
       <a class="btn-refresh" href="/sources" target="_blank" style="text-decoration:none;margin-right:6px" title="JUDGE_DESK_2026_10_11: the texts whose scan stops their translation, the debris judged, the editions found">&#128269; Sources</a>
+      <a href="/witness-first" target="_blank" title="DESK_BATCHES_2026_12_11: each GRETIL e-text against its scan; confirm adopt or scan">&#128279; E-text first<span class="tn-d">the GRETIL copy against the scan; confirm</span></a>
     </div></details>
     <details class="tn" ontoggle="if(this.open)document.querySelectorAll('details.tn[open]').forEach(function(d){if(d!==this)d.open=false},this)" onmouseenter="clearTimeout(this._tnT)" onmouseleave="var d=this;clearTimeout(d._tnT);d._tnT=setTimeout(function(){d.open=false},450)"><summary>&#9889; Translate</summary><div class="tn-pop">
       <a class="btn-refresh" href="/translate" target="_blank" style="text-decoration:none;margin-right:6px" title="Translate any Sanskrit into English + Hindi on demand">&#9889; Translate</a>
       <a href="/scholar" target="_blank" title="NAV_MENUS_2026_10_18">&#128220; Scholarly English<span class="tn-d">every text with it, verse by verse and as prose</span></a>
       <a href="/redeem" target="_blank" title="NAV_MENUS_2026_10_18">&#129529; Redeem<span class="tn-d">the English to mend, by its cause</span></a>
+      <a href="/batches" target="_blank" title="DESK_BATCHES_2026_12_11: the e-texts' English by the Batch API, read only">&#128230; Batches<span class="tn-d">the e-texts' English by batch; the Claude credit</span></a>
     </div></details>
     <details class="tn" ontoggle="if(this.open)document.querySelectorAll('details.tn[open]').forEach(function(d){if(d!==this)d.open=false},this)" onmouseenter="clearTimeout(this._tnT)" onmouseleave="var d=this;clearTimeout(d._tnT);d._tnT=setTimeout(function(){d.open=false},450)"><summary>&#128207; Check</summary><div class="tn-pop">
       <a class="btn-refresh" href="/benchmarks" target="_blank" style="text-decoration:none;margin-right:6px" title="BENCH_DESK_2026_10_16: BM1 (our English against published translations), and the readings of each text compared">&#128207; Benchmarks</a>
@@ -795,6 +797,25 @@ function docStateHtml(r) {
       + 'border-radius:3px;font-size:9.5px;text-decoration:none;' + (p.held ? 'background:rgba(220,90,90,.15);color:#e8a3a3'
       : 'background:rgba(120,200,160,.12);color:#9fd8b5') + '">' + (p.held ? 'the reading first: ' : 'path: ')
       + esc(p.label || p.path) + '</a>';
+  }
+  var w = r.etext;   // DESK_BATCHES_2026_12_11: the GRETIL copy of a scan, or an e-text witness; linked to /witness-first
+  if (w && w.role) {
+    var q = function(s){ return esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
+    var KEY = {adopt: 'adopt', scan: 'scan stays', unsure: 'unsure', none: 'nothing to compare'};
+    var src = w.site === 'gretil' ? 'GRETIL' : 'e-text', k = w.confirmed || w.measured || '', lbl, tip;
+    if (w.role === 'witness') {
+      lbl = w.site === 'gretil' ? 'GRETIL e-text' : 'e-text witness';
+      tip = 'An e-text witness (' + (w.site || 'e-text') + ') of ' + w.scan + ': its English by batch (/batches) once '
+        + 'you confirm it on /witness-first.';
+    } else {
+      lbl = src + ' copy: ' + (k ? (KEY[k] || k) + (w.confirmed ? ' (confirmed)' : ' (measured)') : 'not measured');
+      tip = 'The ' + src + ' copy ' + w.witness + ' against this scan. ' + (w.confirmed ? 'You confirmed: '
+        + (KEY[w.confirmed] || w.confirmed) : 'Not confirmed by you') + (w.measured ? '; measured: ' + (KEY[w.measured]
+        || w.measured) : '; not measured yet') + '. Open the e-text first.';
+    }
+    h += '<a href="/witness-first" target="_blank" title="' + q(tip) + '" style="display:inline-block;margin:3px 4px 0 0;'
+      + 'padding:1px 6px;border-radius:3px;font-size:9.5px;text-decoration:none;background:rgba(91,155,213,.14);color:#a9c7e8">'
+      + esc(lbl) + '</a>';
   }
   return h ? '<div style="line-height:1.2">' + h + '</div>' : '';
 }

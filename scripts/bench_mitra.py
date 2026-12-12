@@ -654,7 +654,8 @@ def arm_cmd(arm: str, f: dict, bpath: Path, work: Path, logs: Path, max_usd: flo
     return [py, str(SCRIPTS / "translate_passages.py"), "--db", str(bpath), "--doc", f["code"],
             "--engine", ARM[arm]["engine"], "--since-page", "2", "--until-page", "2", "--min-quality", "0",
             "--progress", str(work / ("progress_%s.json" % arm)), "--config", str(work / ("config_%s.json" % arm)),
-            "--max-consecutive-failures", "5"]
+            "--max-consecutive-failures", "5",
+            "--include-elsewhere"]   # TRANSLATED_ELSEWHERE_2026_12_11: every arm translates the same passages
 
 
 def child_env(work: Path) -> dict:
