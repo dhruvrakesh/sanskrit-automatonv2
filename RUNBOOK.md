@@ -3240,3 +3240,37 @@ docs\ASKS_2026-10-22.md, section 44; docs\UNTOUCHED_2026-12-11.md. It replaces s
    git apply of the diff: the kit is the same change); `npm run typecheck`, `npx vitest run`, `npm run build`; git add
    the files the two patchers printed; commit, push; Publish in Lovable (never "Fix" or "Fix all"); open
    /admin/desk-site.
+
+## 12 Dec, morning: collect, back up, the gate, the site, the releases (WITNESS_QUALITY, DESK_GENEALOGY_2026_12_12, DOCS133_2026_12_12)
+
+docs\ASKS_2026-10-22.md, section 45. From the repository's folder, with no desk job running. In this order:
+
+1. Collect: `python scripts\witness_batch.py --status`; when every batch has ended, `python scripts\witness_batch.py
+   --collect --yes`; `python scripts\witness_batch.py --status` (0 open).
+2. Back up now (the new English is in no backup): `python scripts\db_backup.py "D:\Sanksrit Automatons\sanskrit-automatonv2\data\context.db"
+   "D:\backups\context_post_batches_20261212.db"`.
+3. The patch and the documents: `python scripts\patch_desk_genealogy_2026_12_12.py --check`, then without;
+   `python scripts\patch_docs133_2026_12_12.py --check`, then without; `python -m unittest tests.test_witness_quality_2026_12_12
+   tests.test_desk_genealogy_2026_12_12 tests.test_desk_batches_2026_12_11 tests.test_witness_first_2026_12_11
+   tests.test_docs133_2026_12_12 tests.test_docs132_2026_12_11`; release.ps1 with COMMIT_MSG_quality_20261212.txt (the dry
+   run, then -Apply once); `powershell -ExecutionPolicy Bypass -File scripts\restart_dashboard.ps1`; open
+   http://127.0.0.1:5057/genealogy and /batches.
+4. The gate (free): `python scripts\witness_quality.py --batches`; read exports\witness_quality_2026-12-12.md. Each
+   witness's NEXT says release or fix. Before C32: `python scripts\witness_quality.py --doc markandeya_purana__w_gretil`
+   (it is released already; if the gate fails, its ALSO gives the hold).
+5. The site, in D:\srangam-42267: `npm run typecheck`; `npx vitest run`; `git add -- src/pages/admin/DeskSite.tsx
+   src/__tests__/desk-site.test.tsx src/lib/corpusMirror.ts src/pages/corpus/CorpusDoc.tsx src/pages/corpus/CorpusProse.tsx
+   src/components/corpus/LibraryShelves.tsx src/lib/textCredit.ts src/components/corpus/TextCredit.tsx
+   src/__tests__/text-credit.test.tsx docs/RELIABILITY_AUDIT.md`; `git commit -m "Admin: genealogies every 2 hours, our
+   findings counted (ADMIN_STATUS_C30C_2026_12_11); e-text witness credit (WITNESS_RELEASE_2026_12_11)"`; `git push`;
+   Publish in Lovable (never "Fix" or "Fix all"); open /admin/desk-site.
+6. C32, after the gate passes: paste docs\cloud\C32_WITNESS_CREDIT.sql, blocks 1, 2 and 3, one a paste.
+7. The releases the gate passed: `python scripts\repair_text.py --doc satapatha_madhyandina__w_gretil --release`;
+   `python scripts\repair_text.py --doc upapurana_narasimha_purana__w_gretil --release`; for
+   smriti_06yagyavalkya_smriti__w_gretil and Bodhicaryavatara__w_gretil, the choice the gate prints (fill the passages
+   whose English is on the scan's pages, or release with the gaps); then `python scripts\corpus_sync.py` (read its WITNESS: lines) and `python scripts\corpus_sync.py --apply --max-mb 50`
+   until it sends nothing.
+8. The next texts (plans first, free): `python scripts\witness_batch.py --doc LalitaVistara__w_gretil`; `python
+   scripts\witness_batch.py --doc 476948-Rgveda-samhita_Vol-ii__w_gretilsam`; each NEXT line gives its ceiling.
+   The free steps left in docs\UNTOUCHED_2026-12-11.md: the Saura's re-ingest, the Samba and Saura into verses, GRETIL's
+   Ramayana, the Saradatilaka's Tesseract.

@@ -8031,6 +8031,872 @@ def api_vamsa():
         return jsonify({"error": "%s: %s" % (type(e).__name__, str(e)[:200])}), 400
 
 
+# DESK_GENEALOGY_2026_12_12 ---------------------------------------------------------------------------------------
+# /genealogy: the genealogy desk, read only (docs\ASKS_2026-10-22.md, sections 40 to 44: "the desk's screens for the
+# alignment, the findings and the sync"). (1) The alignment, data/vamsa_read/aligned.json (scripts/vamsa_align.py):
+# each dynasty's generations and how the texts stand on each. (2) Our findings, data/vamsa_findings/<dynasty>.json
+# (scripts/vamsa_findings.py): proposed, approved, dropped and refused, and the approved ones held back from the site
+# because what they cite stands elsewhere in the alignment now (index_sync.moved, as index_sync.py decides it), each
+# with its decision as a line to copy. (3) The sync (scripts/index_sync.py), which keeps no record of its own: the
+# scheduled task (scripts/corpus_mirror_task.ps1, every 2 hours) writes its output to D:\backups\corpus_mirror_log.txt,
+# read here (its tail). Three buttons run the free steps as desk jobs (kind repair, doc genealogy): vamsa_align.py,
+# vamsa_findings.py --report and index_sync.py --dynasty-works every (no model is called, nothing is sent); the POST
+# takes a step's name and nothing else, one run at a time; each output, a failed one too (its rc), is kept in
+# data/genealogy_runs.json with its time. A decision (--approve, --drop), a reading (--yes, paid) and a send (--apply)
+# stay on the command line.
+GEN_ALIGNED_FILE = ROOT / "data" / "vamsa_read" / "aligned.json"   # written by vamsa_align.py
+GEN_FINDINGS_DIR = ROOT / "data" / "vamsa_findings"                # written by vamsa_findings.py
+GEN_RUNS_FILE = ROOT / "data" / "genealogy_runs.json"              # the free runs' last output, written by this page
+GEN_FINDINGS_PY = SCRIPTS / "vamsa_findings.py"                    # read for the KEEP guard's marker only
+GEN_MIRROR_LOG = pathlib.Path(r"D:\backups\corpus_mirror_log.txt")  # as scripts\corpus_mirror_task.ps1 writes it
+_GN_MARK = "DESK_GENEALOGY_2026_12_12"
+_GN_KEEP = "VAMSA_FINDINGS_KEEP_2026_12_11"
+_GN_STALE_H = 12          # a kept run older than this is said to be old
+_GN_TAIL = 256 * 1024     # the log's last bytes read here (about 80 ticks)
+_GN_SHOWN = 8             # the log's runs shown
+_GN_ST = (("agree", "agree"), ("most", "mostly"), ("differ", "differ"), ("one", "one text"))
+_GN_FS = ("proposed", "approved", "dropped", "refused")
+_GN_STEPS = {
+    "align": ("gen_align", "vamsa_align.py", (), "Align again (free)",
+              "Free: no model is called and nothing is sent. Its normal run: it rewrites data\\vamsa_read\\aligned.json, "
+              "exports\\vamsa_align.md and exports\\vamsa_align_<dynasty>.csv; the next tick sends the vamsa rows again "
+              "(their time changes), and an approved finding whose generation or verse moves is held back from the site "
+              "until its dynasty is read again."),
+    "findings": ("gen_findings", "vamsa_findings.py", ("--report",), "Findings report (free)",
+                 "Free: no model is called and nothing is decided. It reads the findings and writes "
+                 "exports\\vamsa_findings.md, the review page with the sources resolved (not in git: it names Law's "
+                 "claims)."),
+    "sync": ("gen_sync", "index_sync.py", ("--dynasty-works", "every"), "Sync plan (free)",
+             "Free: nothing is sent (no --apply). It builds the rows from the database (read-only), asks the site what "
+             "it holds (when CORPUS_SYNC_SECRET is set) and prints what would be sent and what is held back.")}
+_GN_ORDER = ("align", "findings", "sync")
+_GN_LOCK = threading.Lock()          # data/genealogy_runs.json, read and written whole
+_GN_RUN_LOCK = threading.Lock()      # the busy check and the launch, together: one run at a time
+_GN_MOD_LOCK = threading.RLock()     # index_sync and vamsa_align, loaded again when their files change
+_GN_MODS = {"key": None}
+_GN_POLL = 1.0                       # how often a run's end is looked for (seconds)
+_GN_WAIT_S = 6 * 3600                # a run's end is looked for this long at most
+_GN_START = re.compile(r"^index_sync\.py  \S+  (APPLY|PLAN.*)$")
+_GN_TS = re.compile(r"^\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\] (.*)$")
+_GN_DONE = re.compile(r"^DONE - index genealogies rc=(-?\d+) ([0-9.,]+)s$")
+_GN_TABLE = re.compile(r"^  (\w+)\s+here\s+(\d+), there\s+(\d+): (\d+) to send, (\d+) to delete$")
+_GN_HELD = re.compile(r"^  held back: (\S+) finding (\S+): (.*)$")
+_GN_SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9_\-]{0,99}")
+
+
+def _gn_json(path) -> tuple:
+    """DESK_GENEALOGY_2026_12_12: (a file's JSON, ""), or (None, what is wrong: "missing", or why it does not read)."""
+    try:
+        raw = pathlib.Path(path).read_bytes()
+    except FileNotFoundError:
+        return None, "missing"
+    except OSError as ex:
+        return None, "cannot be read (%s)" % type(ex).__name__
+    try:
+        return json.loads(raw.decode("utf-8")), ""
+    except Exception as ex:   # not UTF-8, not JSON, nested too deep
+        return None, "does not read as JSON (%s)" % type(ex).__name__
+
+
+def _gn_dt(s):
+    """DESK_GENEALOGY_2026_12_12: a time as the desk writes it (2026-12-11T16:58:10, 2026-12-12 08:33:20), or None."""
+    import datetime as _dt
+    try:
+        return _dt.datetime.fromisoformat(str(s or "")[:19].replace(" ", "T"))
+    except ValueError:
+        return None
+
+
+def _gn_hours(s):
+    """DESK_GENEALOGY_2026_12_12: how many hours ago, or None."""
+    import datetime as _dt
+    t = _gn_dt(s)
+    return None if t is None else (_dt.datetime.now() - t).total_seconds() / 3600
+
+
+def _gn_when(s) -> str:
+    """DESK_GENEALOGY_2026_12_12: a time to read, with how long ago; "" when there is none."""
+    t, h = _gn_dt(s), _gn_hours(s)
+    if t is None:
+        return str(s or "")
+    ago = ("%.0f min ago" % (h * 60)) if 0 <= h < 1 else ("%.0f h ago" % h) if h >= 1 else "a time still to come"
+    return "%s (%s)" % (t.isoformat(sep=" "), ago)
+
+
+def _gn_alignment() -> dict:
+    """DESK_GENEALOGY_2026_12_12: aligned.json as vamsa_align.py writes it: {"at", "dyn": [{"slug", "title", "anchor",
+    "father", "works", "rows", "counts"}], "err", "bad"}; a dynasty that does not read is counted in "bad", the others
+    shown as they are."""
+    out = {"at": "", "dyn": [], "err": "", "bad": 0}
+    al, err = _gn_json(GEN_ALIGNED_FILE)
+    if al is None:
+        out["err"] = err
+        return out
+    if not isinstance(al, dict) or not isinstance(al.get("dynasties"), list):
+        out["err"] = "is not as vamsa_align.py writes it (no list of dynasties)"
+        return out
+    out["at"] = al.get("at") if isinstance(al.get("at"), str) else ""
+    for dy in al["dynasties"]:
+        if not isinstance(dy, dict) or not isinstance(dy.get("slug"), str) or not dy["slug"]:
+            out["bad"] += 1
+            continue
+        rows = [r for r in dy["rows"] if isinstance(r, dict)] if isinstance(dy.get("rows"), list) else []
+        c = dy.get("counts") if isinstance(dy.get("counts"), dict) else {}
+        if all(k in c for k, _l in _GN_ST):
+            counts = {k: max(0, _bt_int(c.get(k))) for k, _l in _GN_ST}
+        else:   # the file has no counts: counted from its rows
+            counts = {k: sum(1 for r in rows if r.get("status") == k) for k, _l in _GN_ST}
+        out["dyn"].append({"slug": dy["slug"], "title": str(dy.get("title") or dy["slug"]),
+                           "anchor": str(dy.get("anchor") or ""), "father": str(dy.get("father") or ""),
+                           "works": [str(w) for w in dy["order"]] if isinstance(dy.get("order"), list) else [],
+                           "rows": rows, "counts": counts})
+    return out
+
+
+def _gn_gens(rows: list) -> list:
+    """DESK_GENEALOGY_2026_12_12: a dynasty's generations as index_sync.vamsa_rows hands them to findings_for (the
+    generation, its standing, its name, each text's name, verse and words)."""
+    out = []
+    for r in rows:
+        cells = r.get("cells") if isinstance(r.get("cells"), dict) else {}
+        out.append({"gen": r.get("gen"), "status": r.get("status") or "", "name": r.get("name") or "",
+                    "cells": {wk: {k: c.get(k) for k in ("name", "ref", "words") if c.get(k)}
+                              for wk, c in sorted(cells.items(), key=lambda kv: str(kv[0])) if isinstance(c, dict)}})
+    return out
+
+
+def _gn_reading(slug: str) -> dict:
+    """DESK_GENEALOGY_2026_12_12: one dynasty's reading (data/vamsa_findings/<slug>.json) as vamsa_findings.py stores
+    it: {"err" (the file's), "error" (the reading's own), "at", "at_raw", "aligned_at", "model", "prompt", "cost",
+    "pinned", "gens" (a list, or None when not kept), "raw" (its findings, dicts only), "fs" (each: n, kind, status,
+    text, cites, problems, warnings, reviewed_at)}."""
+    rd = {"err": "", "error": "", "at": "", "at_raw": None, "aligned_at": "", "model": "", "prompt": "", "cost": 0.0,
+          "pinned": None, "gens": None, "raw": [], "fs": []}
+    if not isinstance(slug, str) or not _GN_SLUG.fullmatch(slug):
+        rd["err"] = "has a name that cannot be a file's"
+        return rd
+    d, err = _gn_json(GEN_FINDINGS_DIR / ("%s.json" % slug))
+    if d is None or not isinstance(d, dict):
+        rd["err"] = err or "is not as vamsa_findings.py writes it"
+        return rd
+    s = lambda v: v if isinstance(v, str) else ""
+    ls = lambda v: [str(x) for x in v] if isinstance(v, list) else []
+    rd.update(at=s(d.get("at")), at_raw=d.get("at"), aligned_at=s(d.get("aligned_at")), model=s(d.get("model")),
+              prompt=s(d.get("prompt_version")), cost=_bt_num(d.get("cost_usd")), error=s(d.get("error")),
+              pinned=d.get("pinned") if isinstance(d.get("pinned"), dict) else None,
+              gens=d.get("gens") if isinstance(d.get("gens"), list) else None)
+    rd["raw"] = [f for f in (d.get("findings") if isinstance(d.get("findings"), list) else []) if isinstance(f, dict)]
+    for f in rd["raw"]:
+        rd["fs"].append({"n": str(f.get("n")), "kind": s(f.get("kind")), "status": s(f.get("status")) or "?",
+                         "text": s(f.get("text")).strip(), "cites": ls(f.get("cites")), "problems": ls(f.get("problems")),
+                         "warnings": ls(f.get("warnings")), "reviewed_at": s(f.get("reviewed_at"))})
+    return rd
+
+
+def _gn_ix():
+    """DESK_GENEALOGY_2026_12_12: index_sync (and vamsa_align, which its moved() uses), loaded again when either file
+    changes on disk, as the dashboard runs for days across patches. Call it holding _GN_MOD_LOCK."""
+    import importlib
+    if str(SCRIPTS) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS))
+    key = []
+    for n in ("index_sync.py", "vamsa_align.py"):
+        try:
+            st = (SCRIPTS / n).stat()
+            key.append((n, st.st_mtime_ns, st.st_size))
+        except OSError:
+            key.append((n, None, None))
+    key = tuple(key)
+    had = {m: m in sys.modules for m in ("vamsa_align", "index_sync")}
+    import vamsa_align as _va
+    import index_sync as _ix
+    if _GN_MODS["key"] != key:
+        if had["vamsa_align"]:
+            _va = importlib.reload(_va)
+        if had["index_sync"]:
+            _ix = importlib.reload(_ix)
+        _GN_MODS["key"] = key
+    return _ix
+
+
+def _gn_held(rd: dict, rows: list, al_at: str) -> tuple:
+    """DESK_GENEALOGY_2026_12_12: ({n: why}, error): the approved findings index_sync.py holds back from the site, as
+    its findings_for decides (VAMSA_FINDINGS_PIN_2026_12_11): a reading without its generations and older than the
+    alignment, held whole; else each finding whose cited generation or verse stands elsewhere now (index_sync.moved)."""
+    try:
+        with _GN_MOD_LOCK:
+            _ix = _gn_ix()
+            pinned, at = rd["gens"], rd["at_raw"]
+            stale = ""
+            if pinned is None and al_at and at and al_at > at:
+                stale = "read %s, before the alignment of %s, its generations not kept" % (at, al_at)
+            gens = _gn_gens(rows)
+            out = {}
+            for f in rd["raw"]:
+                if f.get("status") != "approved" or f.get("problems") or not isinstance(f.get("text"), str):
+                    continue
+                why = [stale] if stale else _ix.moved(f, pinned, gens) if pinned is not None else []
+                if why:
+                    out[str(f.get("n"))] = "; ".join(str(w) for w in why)
+        return out, ""
+    except Exception as ex:
+        return {}, "%s: %s" % (type(ex).__name__, str(ex)[:200])
+
+
+def _gn_runs() -> dict:
+    """DESK_GENEALOGY_2026_12_12: the free runs' last output kept by this page ({step: {"as_of", "rc", "ok", "out",
+    "err"}}); a step that does not read is left out, {} when there is none."""
+    d, _err = _gn_json(GEN_RUNS_FILE)
+    out = {}
+    if isinstance(d, dict):
+        for k in _GN_ORDER:
+            r = d.get(k)
+            if isinstance(r, dict) and isinstance(r.get("out"), str) and isinstance(r.get("as_of") or "", str):
+                out[k] = r
+    return out
+
+
+def _gn_record(step: str, job) -> None:
+    """DESK_GENEALOGY_2026_12_12: a free run's output kept for /genealogy (data/genealogy_runs.json, with its time, its
+    rc and whether it succeeded: a failed run is kept too), the other steps' as they were; written whole or not at all;
+    never raises."""
+    try:
+        import datetime as _dt
+        ok = getattr(job, "ok", None)
+        with _GN_LOCK:
+            d, _e = _gn_json(GEN_RUNS_FILE)
+            d = d if isinstance(d, dict) else {}
+            d[step] = {"as_of": _dt.datetime.now().isoformat(timespec="seconds"), "rc": getattr(job, "rc", None),
+                       "ok": ok if isinstance(ok, bool) else None, "killed": bool(getattr(job, "killed", False)),
+                       "out": (getattr(job, "out", "") or "")[-60000:], "err": (getattr(job, "err", "") or "")[-4000:]}
+            d["mark"] = _GN_MARK
+            GEN_RUNS_FILE.parent.mkdir(parents=True, exist_ok=True)
+            tmp = GEN_RUNS_FILE.with_name(GEN_RUNS_FILE.name + ".tmp")
+            tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+            os.replace(tmp, GEN_RUNS_FILE)
+    except Exception:
+        pass
+
+
+def _gn_watch(jid: str, step: str) -> None:
+    """DESK_GENEALOGY_2026_12_12: waits for a free run to end (launch's then() runs on success only), then keeps it,
+    failed or not (_gn_record). Ends at once when the job is not known; never raises."""
+    try:
+        t0 = time.time()
+        while time.time() - t0 < _GN_WAIT_S:
+            with JOBS_LOCK:
+                job = JOBS.get(jid)
+            if job is None:
+                return
+            if job.end is not None:   # set last, after its output, its rc and its ok
+                _gn_record(step, job)
+                return
+            time.sleep(_GN_POLL)
+    except Exception:
+        pass
+
+
+def _gn_log_runs(path) -> tuple:
+    """DESK_GENEALOGY_2026_12_12: ([index_sync.py's runs in the tick's log, oldest first], error), from its last
+    _GN_TAIL bytes: {"start" (the tick's line before it), "end", "rc", "secs", "mode", "lines"}; a run with no DONE
+    line ends at the next TICK or at the log's end (running, or cut off)."""
+    try:
+        with open(str(path), "rb") as fh:
+            end = fh.seek(0, os.SEEK_END)
+            start = max(0, end - _GN_TAIL)
+            fh.seek(start)
+            buf = fh.read(_GN_TAIL)
+    except FileNotFoundError:
+        return [], "missing"
+    except OSError as ex:
+        return [], "cannot be read (%s)" % type(ex).__name__
+    lines = buf.decode("utf-8", errors="replace").splitlines()
+    if start > 0 and lines:
+        lines = lines[1:]   # the first piece is the end of a line read only in part
+    runs, cur, last_ts = [], None, ""
+    for ln in lines:
+        m = _GN_TS.match(ln)
+        if m:
+            last_ts = m.group(1)
+            dm = _GN_DONE.match(m.group(2).strip())
+            if cur is not None and dm:
+                cur.update(end=m.group(1), rc=int(dm.group(1)), secs=dm.group(2))
+                runs.append(cur)
+                cur = None
+            elif cur is not None and m.group(2).startswith("TICK"):
+                runs.append(cur)
+                cur = None
+            continue
+        if _GN_START.match(ln.strip()):
+            if cur is not None:
+                runs.append(cur)
+            cur = {"start": last_ts, "end": "", "rc": None, "secs": "", "mode": _GN_START.match(ln.strip()).group(1),
+                   "lines": []}
+            continue
+        if cur is not None and len(cur["lines"]) < 400:
+            cur["lines"].append(ln)
+    if cur is not None:
+        runs.append(cur)
+    return runs, ""
+
+
+def _gn_parse(lines) -> dict:
+    """DESK_GENEALOGY_2026_12_12: what index_sync.py printed, as it prints it: its VERDICT, NEXT and ALSO lines, the
+    findings held back ("  held back: <dynasty> finding <n>: <why>"), the tables that differ ("  <table> here N, there
+    M: a to send, b to delete"), those left for later, and its "built in" line."""
+    r = {"verdict": "", "next": "", "also": [], "held": [], "tables": [], "waiting": [], "built": "", "refuse": []}
+    for ln in lines or []:
+        t = ln.rstrip()
+        m, k = _GN_HELD.match(t), _GN_TABLE.match(t)
+        if t.startswith("VERDICT: "):
+            r["verdict"] = t[9:]
+        elif t.startswith("NEXT: "):
+            r["next"] = t[6:]
+        elif t.startswith("ALSO: "):
+            r["also"].append(t[6:])
+        elif m:
+            r["held"].append((m.group(1), m.group(2), m.group(3)))
+        elif k:
+            r["tables"].append((k.group(1), int(k.group(2)), int(k.group(3)), int(k.group(4)), int(k.group(5))))
+        elif t.startswith("built in "):
+            r["built"] = t
+        elif t.endswith("left for later"):
+            r["waiting"].append(t.strip())
+        elif t.lstrip().startswith(("REFUSE", "Traceback", "stopped:")):
+            r["refuse"].append(t.strip())
+    return r
+
+
+_GN_CSS = (".gnsum{font-size:13px;margin:6px 0;color:var(--cream);font-weight:600}.gnbar{display:flex;height:8px;"
+           "width:150px;border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-top:4px;background:"
+           "var(--card2)}.gnbar i{display:block;height:100%}.gn-agree{background:#2f6b4a}.gn-most{background:#6fae8a}"
+           ".gn-differ{background:#a34848}.gn-one{background:#5a5242}.gnst{display:inline-block;border-radius:5px;"
+           "padding:1px 7px;font-size:11px;border:1px solid var(--border);white-space:nowrap}.gnst[data-s=agree],"
+           ".gnst[data-s=approved]{border-color:#2f6b4a;color:#9fd8b5}.gnst[data-s=most],.gnst[data-s=proposed]{"
+           "border-color:#6b5420;color:#e6c27a}.gnst[data-s=differ],.gnst[data-s=refused],.gnst[data-s=held]{"
+           "border-color:#7a3a3a;color:#e8a3a3}.gnst[data-s=one],.gnst[data-s=dropped]{color:var(--muted)}"
+           ".gndy{margin-top:16px}.gndy h3{font-size:13.5px;color:var(--cream);margin-bottom:4px;font-weight:700}"
+           "table.gngen{border-collapse:collapse;font-size:11.5px;margin:6px 0 4px}table.gngen td{padding:2px 10px 2px 0;"
+           "vertical-align:top;border:0}.gnft{font-size:12.5px;color:var(--cream)}")
+
+_GN_JS = r"""/* DESK_GENEALOGY_2026_12_12: the three free runs as desk jobs (vamsa_align.py, vamsa_findings.py --report,
+   index_sync.py --dynasty-works every); the server takes the step's name and nothing else */
+async function gnRun(step, btn){
+  var out = document.getElementById('gnout_' + step);
+  var orig = btn.textContent; btn.disabled = true; btn.textContent = 'running (free)...';
+  try{
+    var r = await fetch('/api/genealogy/run', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({step: step})});
+    var d = await r.json();
+    if (!d.job){ out.textContent = 'Not started: ' + (d.error || 'unknown'); btn.disabled = false; btn.textContent = orig; return; }
+    for (var n = 0; n < 900; n++){
+      await new Promise(function(ok){ setTimeout(ok, 1000); });
+      var j = await (await fetch('/api/job/' + encodeURIComponent(d.job))).json();
+      out.textContent = ((j.out || '') + (j.err ? String.fromCharCode(10) + j.err : '')).slice(-4000);
+      if (j.state === 'done'){ setTimeout(function(){ location.reload(); }, 2500); return; }   /* kept, failed or not */
+      if (j.error){ btn.disabled = false; btn.textContent = orig; return; }
+    }
+  }catch(e){ out.textContent = 'Request failed: ' + e; }
+  btn.disabled = false; btn.textContent = orig;
+}"""
+
+
+@app.get("/genealogy")
+def genealogy_page():
+    """DESK_GENEALOGY_2026_12_12: the genealogy desk, read only: the alignment, our findings and the sync to the site,
+    each free step a button (a desk job), every other step a line to copy. Local only, by the desk's own name and port.
+    A file missing or malformed is said so, never raised."""
+    import html as _html
+    e = lambda s: _html.escape(str(s), quote=True)
+    if not _bt_local_host():
+        return Response("local only: open it at http://127.0.0.1:5057/genealogy", status=403, mimetype="text/plain")
+    try:
+        body = _gn_body(e)
+    except Exception as ex:   # the page never fails whole: what could not be read is said
+        body = '<div class="bt"><p class="btbad">This page could not be drawn: %s</p></div>' % e(
+            "%s: %s" % (type(ex).__name__, str(ex)[:300]))
+    return ("""<!doctype html><html lang="en"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>The genealogy desk</title>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0b0a08;--card:#161410;--card2:#1e1b16;--border:#2a271f;--gold:#c9952a;--cream:#ede4cc;--muted:#7a6d58}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--cream);font-family:'Inter',sans-serif;min-height:100vh}
+header{background:var(--card);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header a{color:var(--muted);font-size:12px;text-decoration:none}
+header a:hover{color:var(--gold)}
+header h1{font-size:18px;color:var(--gold);font-weight:700}
+.tr-rest{background:var(--card2);border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:5px 9px;font-family:'Inter',sans-serif;font-size:11.5px;font-weight:600;cursor:pointer}
+.tr-rest:hover{border-color:var(--gold);color:var(--gold)}
+.tr-rest:disabled{opacity:.6;cursor:default}
+""" + _SOURCES_CSS + _WF_CSS + _BT_CSS + _GN_CSS + """
+</style></head><body>
+<header><a href="/">Dashboard</a><a href="/vamsa">Vamsa</a><a href="/relations">Relations</a><a href="/batches">Batches and the credit</a><h1>The genealogy desk</h1></header>
+""" + body + """
+<script>
+""" + _GN_JS + """
+</script>
+</body></html>""")
+
+
+def _gn_button(e, step: str) -> str:
+    """DESK_GENEALOGY_2026_12_12: one free run's button, its command to copy and what it does."""
+    mode, name, args, label, note = _GN_STEPS[step]
+    return ('<div class="repairbar" style="margin-top:10px"><button class="tr-rest" onclick="gnRun(\'%s\', this)">%s'
+            '</button><span class="btcopy">%s</span><div class="btnote">%s</div><pre class="btout" id="gnout_%s"></pre>'
+            '</div>' % (step, e(label), e("python scripts\\%s%s" % (name, "".join(" " + a for a in args))), e(note),
+                        step))
+
+
+def _gn_kept(e, runs: dict, step: str) -> str:
+    """DESK_GENEALOGY_2026_12_12: the last output of a free run from this page: its time (older than 12 hours: said
+    so), its VERDICT, NEXT and ALSO lines, and its whole text (WARNING and REFUSE lines marked)."""
+    r = runs.get(step)
+    label = _GN_STEPS[step][3]
+    if not r:
+        return '<div class="btnote" style="margin-top:8px">%s has not been run from this page yet.</div>' % e(label)
+    out = r.get("out") or ""
+    h = _gn_hours(r.get("as_of"))
+    tail = [ln.strip() for ln in out.splitlines() if ln.startswith(("VERDICT: ", "NEXT: ", "ALSO: ", "REFUSE"))]
+    body, nw = _bt_out_html(e, out + (("\n" + r["err"]) if isinstance(r.get("err"), str) and r["err"] else ""))
+    return ('<div class="btbox" style="margin-top:8px"><div>%s, last run from this page: <b>%s</b>, %s.%s</div>%s'
+            '<details class="wfex"%s><summary>Its whole output%s</summary><pre class="btout">%s</pre></details></div>' % (
+                e(label), e(_gn_when(r.get("as_of")) or "?"), _gn_rc(e, r),
+                (' <span class="btwarn">Older than %d hours: run it again.</span>' % _GN_STALE_H)
+                if h is None or h > _GN_STALE_H else "",
+                "".join("<div>%s</div>" % e(t) for t in tail), " open" if nw else "",
+                (" (%d line(s) with WARNING or REFUSE, marked)" % nw) if nw else "", body))
+
+
+def _gn_failed(r: dict) -> bool:
+    """DESK_GENEALOGY_2026_12_12: a kept run that failed: ok false, or its rc not 0."""
+    return r.get("ok") is False or (r.get("rc") is not None and r.get("rc") != 0)
+
+
+def _gn_rc(e, r: dict) -> str:
+    """DESK_GENEALOGY_2026_12_12: a kept run's rc, and "failed" (or "stopped by hand") when it did not succeed."""
+    if _gn_failed(r):
+        return '<span class="btbad">%s, rc %s</span>' % ("stopped by hand" if r.get("killed") else "failed",
+                                                           e(r.get("rc")))
+    return "rc %s" % e(r.get("rc"))
+
+
+def _gn_bar(c: dict) -> str:
+    n = sum(max(0, c.get(k, 0)) for k, _l in _GN_ST)
+    if not n:
+        return ""
+    return '<div class="gnbar">%s</div>' % "".join('<i class="gn-%s" style="width:%.1f%%"></i>' % (k, 100.0 * c[k] / n)
+                                                  for k, _l in _GN_ST if c.get(k, 0) > 0)
+
+
+def _gn_body(e) -> str:
+    """DESK_GENEALOGY_2026_12_12: the page's body: the alignment, the findings, the sync, the commands; a section that
+    cannot be drawn says so, the others are shown as they are."""
+    al = _gn_alignment()
+    runs = _gn_runs()
+    reads, held, herr = {}, {}, {}
+    for dy in al["dyn"]:
+        rd = reads[dy["slug"]] = _gn_reading(dy["slug"])
+        if not rd["err"]:
+            held[dy["slug"]], herr[dy["slug"]] = _gn_held(rd, dy["rows"], al["at"])
+    names = {dy["slug"] for dy in al["dyn"]}
+    try:
+        extra = sorted(p.stem for p in GEN_FINDINGS_DIR.glob("*.json") if p.stem not in names and
+                       _GN_SLUG.fullmatch(p.stem))
+    except OSError:
+        extra = []
+    lruns, lerr = _gn_log_runs(GEN_MIRROR_LOG)
+    h = ['<div class="bt"><p class="wfintro">The genealogies on one page: the dynasties aligned across the texts '
+         '(G6c), our findings on them (R1) and their sync to the site. This page reads files and sends nothing. Its '
+         'three buttons run the free steps as desk jobs: no model is called and nothing is sent to the site. A '
+         'decision, a reading (paid: the Claude credit) and a send stay on the command line: each line below is a '
+         'PowerShell command to copy, from the repository&#39;s folder.</p>']
+    tally, nheld = {k: 0 for k in _GN_FS}, 0
+    for slug, rd in reads.items():
+        for f in rd["fs"]:
+            if f["status"] in tally:
+                tally[f["status"]] += 1
+        nheld += len(held.get(slug) or {})
+    chips = []
+    if not al["err"]:
+        chips.append("%d dynasties, %d generations" % (len(al["dyn"]), sum(len(d["rows"]) for d in al["dyn"])))
+        chips.append("aligned %s" % (str(al["at"]).replace("T", " ")[:16] or "?"))
+    chips.append("%d approved, %d held back" % (tally["approved"], nheld))
+    chips.append("%d proposed, to decide" % tally["proposed"])
+    if lruns:
+        chips.append("the last sync %s, rc %s" % ((lruns[-1]["end"] or "not ended")[:16],
+                                                   "?" if lruns[-1]["rc"] is None else lruns[-1]["rc"]))
+    h.append('<div class="wfchips">%s</div>' % "".join("<span>%s</span>" % e(c) for c in chips))
+    for name, fn in (("the alignment", lambda: _gn_sec_align(e, al, runs)),
+                     ("our findings", lambda: _gn_sec_findings(e, al, reads, held, herr, extra, runs, tally, nheld)),
+                     ("the sync", lambda: _gn_sec_sync(e, al, reads, held, runs, lruns, lerr)),
+                     ("the commands", lambda: _gn_sec_cmds(e))):
+        try:
+            h.append(fn())
+        except Exception as ex:   # that section only: the others as they are
+            h.append('<p class="btbad">The section on %s could not be drawn: %s</p>' % (
+                e(name), e("%s: %s" % (type(ex).__name__, str(ex)[:300]))))
+    h.append("</div>")
+    return "".join(h)
+
+
+def _gn_cells(e, r: dict) -> str:
+    """DESK_GENEALOGY_2026_12_12: one generation's texts: each text's name and verse where they part, a count where
+    they agree."""
+    cells = r.get("cells") if isinstance(r.get("cells"), dict) else {}
+    cs = [(str(w), c) for w, c in sorted(cells.items(), key=lambda kv: str(kv[0])) if isinstance(c, dict)]
+    if r.get("status") in ("agree",) and len(cs) > 1:
+        return '<span class="muted" title="%s">%d texts, one name</span>' % (
+            e("; ".join("%s %s" % (w, c.get("ref") or "") for w, c in cs)), len(cs))
+    return "; ".join("%s <b>%s</b> <span class=\"muted\">%s</span>" % (e(w), e(c.get("name") or "-"), e(c.get("ref") or ""))
+                     for w, c in cs) or '<span class="muted">-</span>'
+
+
+def _gn_sec_align(e, al: dict, runs: dict) -> str:
+    """DESK_GENEALOGY_2026_12_12: (1) the alignment, dynasty by dynasty, and its totals line."""
+    from urllib.parse import quote
+    lab = dict(_GN_ST)
+    h = ['<h2>1. The alignment (data\\vamsa_read\\aligned.json)</h2><div class="btbox">']
+    if al["err"]:
+        h.append('<div class="btbad">The alignment cannot be shown: data\\vamsa_read\\aligned.json %s. It is made, free, '
+                 'by python scripts\\vamsa_align.py (once vamsa_read.py has read the texts).</div></div>' % e(
+                     "is not here" if al["err"] == "missing" else al["err"]))
+        return "".join(h) + _gn_button(e, "align") + _gn_kept(e, runs, "align")
+    tot = {k: sum(d["counts"][k] for d in al["dyn"]) for k, _l in _GN_ST}
+    h.append('<div>Aligned at <b>%s</b> by scripts\\vamsa_align.py: each dynasty&#39;s line in every text that tells '
+             'it, generation by generation. A generation <b>agrees</b> when every text that has it gives one name, '
+             '<b>mostly</b> when more than half do, <b>differs</b> otherwise, <b>one text</b> when a single text has '
+             'it: a correlation of the texts, not a ruling between them.</div>' % e(_gn_when(al["at"]) or "(no time)"))
+    h.append('<div class="gnsum">%d dynasties aligned: %d generations agree, %d mostly, %d differ, %d in one work only '
+             '(%d generations)</div>' % (len(al["dyn"]), tot["agree"], tot["most"], tot["differ"], tot["one"],
+                                        sum(len(d["rows"]) for d in al["dyn"])))
+    if al["bad"]:
+        h.append('<div class="btwarn">%d dynasty entr(ies) of the file could not be read and are left out.</div>'
+                 % al["bad"])
+    h.append("</div>")
+    trs = ""
+    for d in al["dyn"]:
+        try:
+            c = d["counts"]
+            trs += ('<tr><td><b>%s</b><br><span class="muted">%s: from %s%s</span></td><td>%d<br><span class="wfnum">%s'
+                    '</span></td><td><b>%d</b>%s</td>%s<td><span class="wfnum">%s</span></td><td>%s<span class="btcopy">'
+                    'python scripts\\vamsa_align.py --anchor %s</span><span class="btnote">its generations, printed '
+                    '(free; writes nothing)</span></td></tr>' % (
+                        e(d["title"]), e(d["slug"]), e(d["anchor"] or "?"), (" son of %s" % e(d["father"]))
+                        if d["father"] else "", len(d["works"]), e(", ".join(d["works"])), len(d["rows"]), _gn_bar(c),
+                        "".join("<td>%d</td>" % c[k] for k, _l in _GN_ST), e(str(al["at"]).replace("T", " ") or "?"),
+                        ('<a href="/vamsa?name=%s" title="the /vamsa page draws the indexes&#39; lines: the founder by '
+                         'name">%s on /vamsa</a>' % (e(quote(d["anchor"], safe="")), e(d["anchor"])))
+                        if d["anchor"] else "", e(d["slug"])))
+        except Exception as ex:   # that row only
+            trs += '<tr><td colspan="9" class="btbad">%s: this row could not be read: %s</td></tr>' % (
+                e(d.get("slug")), e("%s: %s" % (type(ex).__name__, str(ex)[:200])))
+    h.append('<div class="srcwrap" style="margin-top:10px"><table class="srct"><thead><tr><th>Dynasty</th><th>Texts</th>'
+             '<th>Generations</th><th>Agree</th><th>Mostly</th><th>Differ</th><th>One text</th><th>Aligned at</th>'
+             '<th>Open</th></tr></thead><tbody>%s</tbody></table></div>' % (
+                 trs or '<tr><td colspan="9" class="muted">The file lists no dynasty.</td></tr>'))
+    for d in al["dyn"]:
+        try:
+            rows = "".join('<tr><td>%s</td><td><span class="gnst" data-s="%s">%s</span></td><td><b>%s</b></td><td>%s'
+                           '</td></tr>' % (e(r.get("gen")), e(r.get("status")), e(lab.get(r.get("status"), r.get("status"))),
+                                            e(r.get("name") or "-"), _gn_cells(e, r)) for r in d["rows"])
+            h.append('<details class="wfex"><summary>%s: the %d generations</summary><table class="gngen">%s</table>'
+                     '</details>' % (e(d["title"]), len(d["rows"]), rows))
+        except Exception as ex:
+            h.append('<div class="btbad">%s: its generations could not be shown: %s</div>' % (
+                e(d.get("slug")), e("%s: %s" % (type(ex).__name__, str(ex)[:200]))))
+    return "".join(h) + _gn_button(e, "align") + _gn_kept(e, runs, "align")
+
+
+def _gn_frow(e, slug: str, f: dict, why) -> str:
+    """DESK_GENEALOGY_2026_12_12: one finding: its first line, status (held back, and why), citations, checks and its
+    decision as lines to copy (nothing is decided from the page)."""
+    st = f["status"]
+    first = (f["text"].splitlines() or [""])[0]
+    short = first if len(first) <= 280 else first[:277].rsplit(" ", 1)[0] + " ..."
+    key = "%s:%s" % (slug, f["n"])
+    stx = '<span class="gnst" data-s="%s">%s</span>' % (e(st), e(st))
+    if why is not None:
+        stx += ('<br><span class="gnst" data-s="held">held back from the site</span><div class="wfwhy">%s</div>'
+                % e(why))
+    chk = []
+    if f["problems"]:
+        chk.append('<div class="btbad">refused by the checks: %s</div>' % e("; ".join(f["problems"])))
+    if f["warnings"]:
+        chk.append('<div class="btwarn">look before approving: %s</div>' % e("; ".join(f["warnings"])))
+    if f["reviewed_at"]:
+        chk.append('<div class="btnote">decided %s</div>' % e(f["reviewed_at"].replace("T", " ")))
+    cmds = []
+    if st in ("proposed", "dropped"):
+        cmds.append(("python scripts\\vamsa_findings.py --approve %s" % key, "approve (free); the next tick sends it"))
+    if st in ("proposed", "approved"):
+        cmds.append(("python scripts\\vamsa_findings.py --drop %s" % key, "drop (free)%s" % (
+            "; it leaves the site at the next tick" if st == "approved" else "")))
+    nx = "".join('<span class="btcopy">%s</span><span class="btnote">%s</span>' % (e(c), e(w)) for c, w in cmds)
+    if st == "refused":
+        nx = '<span class="muted">refused: it cannot be approved</span>'
+    return ('<tr><td>%s</td><td>%s</td><td>%s</td><td><div class="gnft">%s</div><details class="wfex"><summary>the '
+            'whole finding and its citations</summary><div>%s</div><div class="wfcmd">%s</div></details></td><td>%d</td>'
+            '<td>%s</td><td>%s</td></tr>' % (
+                e(f["n"]), e(f["kind"] or "-"), stx, e(short), e(f["text"]), e(", ".join(f["cites"]) or "none"),
+                len(f["cites"]), "".join(chk) or '<span class="muted">-</span>', nx or '<span class="muted">-</span>'))
+
+
+def _gn_sec_findings(e, al, reads, held, herr, extra, runs, tally, nheld) -> str:
+    """DESK_GENEALOGY_2026_12_12: (2) our findings, dynasty by dynasty: the counts, the held, each finding and its
+    decision to copy; the KEEP guard's note."""
+    try:
+        keep_on = _GN_KEEP.encode() in pathlib.Path(GEN_FINDINGS_PY).read_bytes()
+    except OSError:
+        keep_on = None
+    nread = sum(1 for rd in reads.values() if not rd["err"])
+    h = ['<h2>2. Our findings (data\\vamsa_findings)</h2><div class="btbox">']
+    h.append('<div class="gnsum">%d approved (%s), %d proposed, %d dropped, %d refused; %d of %d dynasties read</div>' % (
+        tally["approved"], ("none held back: all %d go to the site" % tally["approved"]) if not nheld else
+        ("%d held back from the site, %d go to it" % (nheld, tally["approved"] - nheld)), tally["proposed"],
+        tally["dropped"], tally["refused"], nread, len(al["dyn"])))
+    h.append('<div>A finding is a sentence or three in our own words, citing the texts and the scholars (scripts\\'
+             'vamsa_findings.py: one Claude call a dynasty, the machine&#39;s checks, then a person). Only an approved '
+             'one goes to the site, and only while what it cites stands where it stood when it was read: when the '
+             'alignment moves a generation or a verse it cites, index_sync.py holds it back until its dynasty is read '
+             'again. A decision is free and changes one file (data\\vamsa_findings\\&lt;dynasty&gt;.json); the next '
+             'tick (every 2 hours) sends it. Nothing is decided from this page: copy the line.</div>')
+    h.append('<div style="margin-top:6px"><b>The guard</b> (VAMSA_FINDINGS_KEEP_2026_12_11): reading a dynasty again '
+             '(--again --yes, paid) replaces all its findings, the approved ones too; it refuses while the dynasty has '
+             'approved findings, names them and gives the command; --replace-approved goes on (the approved ones leave '
+             'the site until the new ones are approved). %s</div>' % (
+                 '<span class="btgood">Applied here.</span>' if keep_on else
+                 '<span class="btwarn">Not applied here: python scripts\\patch_vamsa_findings_keep_2026_12_11.py</span>'
+                 if keep_on is False else '<span class="btwarn">scripts\\vamsa_findings.py could not be read.</span>'))
+    h.append("</div>")
+    for d in al["dyn"]:
+        slug, rd = d["slug"], reads.get(d["slug"])
+        try:
+            h.append(_gn_dyn(e, d, rd, held.get(slug) or {}, herr.get(slug) or "", al["at"]))
+        except Exception as ex:   # that dynasty only
+            h.append('<div class="btbad">%s: its findings could not be shown: %s</div>' % (
+                e(slug), e("%s: %s" % (type(ex).__name__, str(ex)[:200]))))
+    if extra:
+        h.append('<div class="btbox btwarn" style="margin-top:12px">Read but not in the alignment (index_sync.py sends '
+                 'the findings of the alignment&#39;s dynasties only): %s</div>' % e(", ".join(extra)))
+    return "".join(h) + _gn_button(e, "findings") + _gn_kept(e, runs, "findings")
+
+
+def _gn_dyn(e, d: dict, rd: dict, hd: dict, herr: str, al_at: str) -> str:
+    """DESK_GENEALOGY_2026_12_12: one dynasty's findings."""
+    slug = d["slug"]
+    h = ['<div class="gndy" id="f-%s"><h3>%s <span class="muted">(%s)</span></h3>' % (e(slug), e(d["title"]), e(slug))]
+    if rd is None or rd["err"]:
+        if rd is None or rd["err"] == "missing":
+            h.append('<div class="btnote">Not read yet.</div><span class="btcopy">python scripts\\vamsa_findings.py '
+                     '--dynasty %s --yes</span><span class="btnote">reads it (paid: the Claude credit, a few cents); '
+                     'python scripts\\vamsa_findings.py shows the plan and its estimate (free)</span></div>' % e(slug))
+        else:
+            h.append('<div class="btbad">data\\vamsa_findings\\%s.json %s.</div></div>' % (e(slug), e(rd["err"])))
+        return "".join(h)
+    n = {k: sum(1 for f in rd["fs"] if f["status"] == k) for k in _GN_FS}
+    h.append('<div class="wfchips">%s<span>held back <b>%d</b></span></div>' % (
+        "".join("<span>%s <b>%d</b></span>" % (k, n[k]) for k in _GN_FS), len(hd)))
+    pin = rd["pinned"] or {}
+    h.append('<div class="btnote">Read %s (%s, %s, $%.4f) against the alignment of %s%s.</div>' % (
+        e(rd["at"].replace("T", " ") or "?"), e(rd["prompt"] or "?"), e(rd["model"] or "?"), rd["cost"],
+        e(rd["aligned_at"].replace("T", " ") or "?"),
+        " (the current one)" if rd["aligned_at"] and rd["aligned_at"] == al_at else
+        (", an earlier one: its generations kept (pinned %s, by %s)" % (e(str(pin.get("at") or "?").replace("T", " ")),
+                                                                      e(pin.get("by") or "?")))
+        if rd["gens"] is not None and rd["pinned"] is not None else
+        ", an earlier one: its generations kept with the reading" if rd["gens"] is not None else
+        ", its generations not kept"))
+    if rd["error"]:
+        h.append('<div class="btbad">The reading failed: %s</div>' % e(rd["error"]))
+    if herr:
+        h.append('<div class="btwarn">Which findings are held back could not be worked out here: %s</div>' % e(herr))
+    if hd:
+        h.append('<div class="btwarn">%d approved finding(s) held back from the site: what they cite stands elsewhere '
+                 'in the alignment now. Read the dynasty again (paid: the Claude credit, a few cents), then decide '
+                 'the new findings:</div><span class="btcopy">python scripts\\vamsa_findings.py --dynasty %s --again '
+                 '--yes</span><span class="btnote">refused by the guard while %s has approved findings</span>'
+                 '<span class="btcopy">python scripts\\vamsa_findings.py --dynasty %s --again --replace-approved --yes'
+                 '</span><span class="btnote">replaces them (they leave the site until the new ones are approved)'
+                 '</span>' % (len(hd), e(slug), e(slug), e(slug)))
+    trs = ""
+    for f in rd["fs"]:
+        try:
+            trs += _gn_frow(e, slug, f, hd.get(f["n"]) if f["status"] == "approved" else None)
+        except Exception as ex:   # that finding only
+            trs += '<tr><td colspan="7" class="btbad">A finding could not be shown: %s</td></tr>' % e(
+                "%s: %s" % (type(ex).__name__, str(ex)[:200]))
+    h.append('<div class="srcwrap" style="margin-top:6px"><table class="srct"><thead><tr><th>#</th><th>Kind</th>'
+             '<th>Status</th><th>The finding (its first line)</th><th>Citations</th><th>Checks</th><th>The decision, to '
+             'copy</th></tr></thead><tbody>%s</tbody></table></div></div>' % (
+                 trs or '<tr><td colspan="7" class="muted">The reading has no finding.</td></tr>'))
+    return "".join(h)
+
+
+def _gn_run_line(e, p: dict) -> str:
+    """DESK_GENEALOGY_2026_12_12: what a run of index_sync.py found: the tables that differed, or none."""
+    diff = [t for t in p["tables"] if t[3] or t[4]]
+    if diff:
+        return "; ".join("%s %d to send, %d to delete" % (t[0], t[3], t[4]) for t in diff)
+    return "nothing differed" if p["verdict"] else "-"
+
+
+def _gn_site(e, al, reads, held, last, p) -> str:
+    """DESK_GENEALOGY_2026_12_12: what the last run says of the site's findings. index_sync.py records no count of
+    them: when its verdict says the site equals the desk and nothing was aligned, read or decided since, the site
+    carries the approved findings the desk sends (those not held back); else what changed since is said."""
+    end = _gn_dt(last.get("end") or last.get("start"))
+    also = " ".join(p["also"])
+    if "our findings wait" in also:
+        return ('<div class="btwarn">The site does not take our findings yet (C31): the run says "%s".</div>'
+                % e(also[:300]))
+    nheld = sum(len(v) for v in held.values())
+    sent = sum(1 for rd in reads.values() if not rd["err"] for f in rd["fs"]
+               if f["status"] == "approved" and not f["problems"]) - nheld
+    head = ("The site&#39;s count of our findings: index_sync.py does not print it, so neither the log nor this page "
+            "has it. ")
+    if "equal" not in p["verdict"] or end is None:
+        return '<div>%sThe last run did not say the site equals the desk: see its verdict above.</div>' % head
+    since = []
+    t = _gn_dt(al["at"])
+    if t is not None and t > end:
+        since.append("aligned again at %s" % al["at"].replace("T", " "))
+    for slug, rd in reads.items():
+        if rd["err"]:
+            continue
+        t = _gn_dt(rd["at"])
+        if t is not None and t > end:
+            since.append("%s read again at %s" % (slug, rd["at"].replace("T", " ")))
+        k = sum(1 for f in rd["fs"] if (_gn_dt(f["reviewed_at"]) or end) > end)
+        if k:
+            since.append("%s: %d decision(s)" % (slug, k))
+    if not since:
+        return ('<div>%sIts last run found the site&#39;s genealogies equal to the desk&#39;s, and nothing has been '
+                'aligned, read or decided since: the site carries the <b>%d</b> approved finding(s) the desk sends '
+                '(%d held back).</div>' % (head, sent, nheld))
+    return ('<div>%sIts last run found the site equal to the desk; since then: %s. The next tick sends what changed '
+            '(<b>%d</b> approved finding(s) to be on the site, %d held back).</div>' % (
+                head, e("; ".join(since[:12]) + ("; ..." if len(since) > 12 else "")), sent, nheld))
+
+
+def _gn_sec_sync(e, al, reads, held, runs, lruns, lerr) -> str:
+    """DESK_GENEALOGY_2026_12_12: (3) the sync: the tick's runs of index_sync.py from its log, what the last one sent
+    and held back, what it says of the site's findings, and the last Sync plan from this page."""
+    import datetime as _dt
+    path = str(GEN_MIRROR_LOG)
+    h = ['<h2>3. The sync to the site (scripts\\index_sync.py)</h2><div class="btbox">',
+         '<div>index_sync.py keeps no record of its own runs. The scheduled task (scripts\\corpus_mirror_task.ps1, '
+         'every 2 hours) runs <b>index_sync.py --apply --if-configured --dynasty-works every</b> and writes its output '
+         'to <b>%s</b>, read here (its last %d KB). A run by hand prints to its window only: it is not in the log.'
+         '</div>' % (e(path), _GN_TAIL // 1024)]
+    plan = '<span class="btcopy">python scripts\\index_sync.py --dynasty-works every</span>'
+    if lerr or not lruns:
+        h.append('<div class="btwarn" style="margin-top:6px">%s: no run of the sync can be shown from it. Its plan '
+                 '(free: what would be sent, what is held back) is below (Sync plan), or:</div>%s' % (
+                     e(("The log is not here" if lerr == "missing" else "The log %s" % lerr) if lerr else
+                       "The log's last %d KB hold no run of index_sync.py" % (_GN_TAIL // 1024)), plan))
+    else:
+        last = lruns[-1]
+        p = _gn_parse(last["lines"])
+        end = _gn_dt(last["end"])
+        nxt = ""
+        if end is not None:
+            nxt = " The next tick about %s (every 2 hours, while the PC is awake)." % (
+                end + _dt.timedelta(hours=2)).isoformat(sep=" ")[:16]
+        h.append('<div style="margin-top:6px">The last run: <b>%s</b>, rc <b>%s</b>%s, %s.%s</div>' % (
+            e(("ended " + _gn_when(last["end"])) if last["end"] else "not ended in the log (running now, or cut off)"),
+            e(last["rc"] if last["rc"] is not None else "?"), (", %s s" % e(last["secs"])) if last["secs"] else "",
+            e("APPLY (it sends)" if last["mode"] == "APPLY" else last["mode"]), e(nxt)))
+        if p["verdict"]:
+            h.append("<div>VERDICT: %s</div>" % e(p["verdict"]))
+        for x in p["refuse"]:
+            h.append('<div class="btbad">%s</div>' % e(x))
+        h.append("<div>What differed: %s</div>" % e(_gn_run_line(e, p)))
+        if p["held"]:
+            h.append('<div class="btwarn">Held back: %d finding(s):</div>%s' % (len(p["held"]), "".join(
+                '<div class="wfwhy">%s finding %s: %s</div>' % (e(a), e(b), e(c)) for a, b, c in p["held"])))
+        else:
+            h.append("<div>Held back: none.</div>")
+        for x in p["waiting"] + p["also"]:
+            h.append('<div class="btnote">%s</div>' % e(x))
+        if any("\ufffd" in ln for ln in last["lines"]):
+            h.append('<div class="btnote">Names outside ASCII are garbled in this log (PowerShell writes it in the '
+                     'system&#39;s code page); the Sync plan below shows them as they are.</div>')
+        h.append(_gn_site(e, al, reads, held, last, p))
+        trs = ""
+        for r in reversed(lruns[-_GN_SHOWN:]):
+            q = _gn_parse(r["lines"])
+            trs += ('<tr><td><span class="wfnum">%s</span></td><td>%s</td><td>%s</td><td>%s</td><td>%d</td><td>%s</td>'
+                    '<td>%s</td></tr>' % (e(r["end"] or ("started after " + (r["start"] or "?"))), e(r["mode"]),
+                                          e(r["rc"] if r["rc"] is not None else "?"), e(r["secs"] or "-"), len(q["held"]),
+                                          e(_gn_run_line(e, q)), e((q["verdict"] or "-")[:220])))
+        h.append('<div class="srcwrap" style="margin-top:8px"><table class="srct"><thead><tr><th>Ended</th><th>Mode</th>'
+                 '<th>rc</th><th>Took (s)</th><th>Held back</th><th>What differed</th><th>Verdict</th></tr></thead>'
+                 '<tbody>%s</tbody></table></div>' % trs)
+    h.append("</div>")
+    r = runs.get("sync")
+    if r:
+        q = _gn_parse((r.get("out") or "").splitlines())
+        hh = _gn_hours(r.get("as_of"))
+        h.append('<div class="btbox" style="margin-top:8px"><div>The last Sync plan from this page: <b>%s</b>, %s.%s</div>'
+                 '<div>VERDICT: %s</div><div>What differs: %s</div>%s%s</div>' % (
+                     e(_gn_when(r.get("as_of")) or "?"), _gn_rc(e, r),
+                     (' <span class="btwarn">Older than %d hours: plan again.</span>' % _GN_STALE_H)
+                     if hh is None or hh > _GN_STALE_H else "", e(q["verdict"] or "-"), e(_gn_run_line(e, q)),
+                     ('<div class="btwarn">Held back: %d finding(s):</div>%s' % (len(q["held"]), "".join(
+                         '<div class="wfwhy">%s finding %s: %s</div>' % (e(a), e(b), e(c)) for a, b, c in q["held"])))
+                     if q["held"] else "<div>Held back: none.</div>",
+                     "".join('<div class="btnote">%s</div>' % e(x) for x in q["waiting"] + q["also"])))
+    return "".join(h) + _gn_button(e, "sync") + _gn_kept(e, runs, "sync")
+
+
+def _gn_sec_cmds(e) -> str:
+    """DESK_GENEALOGY_2026_12_12: (4) the commands, in order, to copy."""
+    rows = (("python scripts\\vamsa_align.py", "the alignment again (free; rewrites data\\vamsa_read\\aligned.json)"),
+            ("python scripts\\vamsa_findings.py --report", "the findings and their checks; exports\\vamsa_findings.md "
+                                                           "(free)"),
+            ("python scripts\\vamsa_findings.py --approve DYNASTY:N --drop DYNASTY:N",
+             "a person's decision (free; each finding's own line is above)"),
+            ("python scripts\\index_sync.py --dynasty-works every", "the plan: what would be sent, what is held back "
+                                                                     "(free)"),
+            ("python scripts\\index_sync.py --dynasty-works every --apply", "sends now (the task does it every 2 hours); "
+                                                                            "not from this page"),
+            ("python scripts\\vamsa_findings.py --dynasty DYNASTY --again --yes", "reads a dynasty again (paid: the "
+             "Claude credit, a few cents); refused while it has approved findings"),
+            ("python scripts\\vamsa_findings.py --dynasty DYNASTY --again --replace-approved --yes",
+             "and replaces its approved findings too (they leave the site until the new ones are approved)"))
+    return ('<h2>4. The commands, in order</h2><div class="btbox">%s</div>' % "".join(
+        '<span class="btcopy">%s</span><span class="btnote">%s</span>' % (e(c), e(w)) for c, w in rows))
+
+
+@app.post("/api/genealogy/run")
+def api_genealogy_run():
+    """DESK_GENEALOGY_2026_12_12: one of the three free runs of /genealogy as a desk job (kind repair, doc genealogy):
+    {"step": "align"} vamsa_align.py, {"step": "findings"} vamsa_findings.py --report, {"step": "sync"} index_sync.py
+    --dynasty-works every. The step's name chooses one of the three fixed commands; nothing else of the body is read.
+    The rules of /api/witness-first/confirm: local only, a JSON request from this desk's own page; one run at a time."""
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return jsonify({"error": "local only"}), 403
+    if not request.is_json or not _wf_same_origin():
+        return jsonify({"error": "a JSON request from this desk's own page only"}), 403
+    data = request.get_json(silent=True)
+    step = data.get("step") if isinstance(data, dict) else None
+    if not isinstance(step, str) or step not in _GN_STEPS:
+        return jsonify({"error": "step must be align, findings or sync"}), 400
+    modes = [v[0] for v in _GN_STEPS.values()]
+    mode, name, args, _label, _note = _GN_STEPS[step]
+    with _GN_RUN_LOCK:   # two clicks at once on two steps: the second sees the first
+        with JOBS_LOCK:
+            busy = [(j.id, j.mode) for j in JOBS.values() if j.ok is None and j.mode in modes]
+        if busy:
+            return jsonify({"error": "a genealogy run is going already (%s): wait for it to end" % busy[0][1],
+                            "running": busy[0][0]}), 409
+        jid = launch("repair", "genealogy", py(script(name), *args), mode=mode)
+    threading.Thread(target=_gn_watch, args=(jid, step), daemon=True).start()   # kept when it ends, failed or not
+    return jsonify({"job": jid, "kind": "repair", "step": mode})
+
+
 # ── Launch Datasette (SQL explorer) on a consistent snapshot, from the UI ──────
 _DATASETTE = {"proc": None, "port": 8001}
 

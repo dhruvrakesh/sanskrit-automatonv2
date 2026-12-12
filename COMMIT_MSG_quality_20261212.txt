@@ -1,0 +1,13 @@
+The witnesses' quality gate; the genealogy desk; the documents of 12 Dec, morning (WITNESS_QUALITY, DESK_GENEALOGY, DOCS133 2026_12_12)
+
+- scripts/witness_quality.py: a free, read-only gate before a GRETIL witness is released: the batch's English per
+  witness (from the batch ledger's .done ids), the release rule as repair_text.py counts it, qa bands, length ratios,
+  empties, echo, Devanagari left, chatter, truncation, duplicates, verses quoted back in IAST, samples and the worst
+  20; its NEXT is the release or the fix; writes exports/witness_quality_<date>.md only.
+- DESK_GENEALOGY (patch_desk_genealogy): /genealogy under Ask: the alignment per dynasty, the findings and what is
+  held back, the 2-hourly sync from its log, and three free plans as buttons (align, findings report, sync plan).
+- tests: test_witness_quality_2026_12_12, test_desk_genealogy_2026_12_12, test_docs133_2026_12_12.
+- DOCS133: ASKS section 45, STATE 67, RUNBOOK "12 Dec, morning".
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012GV6prdH83N35cbruZzgTk
