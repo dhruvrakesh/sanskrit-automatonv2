@@ -48,10 +48,12 @@ function Get-ListenerPids {
 function Get-Busy {
     # -1 when the dashboard does not answer; otherwise the number of unfinished jobs
     # (running or queued), as maintenance_runner.ps1 reads it.
+    # DESK_READ_2026_12_12: but the counts' job (doc desk_counts, scripts\desk_counts.py), which only reads the
+    # database, as maintenance_runner.ps1 lets it through: a restart need not wait for it.
     try {
         $r = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/api/jobs/running" -TimeoutSec 6
         $script:BusyInfo = $r
-        return [int]$r.count
+        return @(@($r.running) | Where-Object { [string]$_.doc -ne "desk_counts" }).Count
     } catch {
         return -1
     }

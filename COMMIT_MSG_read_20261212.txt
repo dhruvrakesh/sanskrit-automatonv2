@@ -1,0 +1,19 @@
+Desk: Read the texts (/read) and reading links; a witness's licence read from its own file; desk caches out of git (DESK_READ, WITNESS_LICENCE, GITIGNORE_DESK_CACHES 2026_12_12)
+
+- DESK_READ (patch_desk_read): /read under Texts lists every text with its verses, English, Hindi, scholarly English,
+  register state and editions, and links Read, Scholarly, Edition, Published, On the site, Desk; the same links on
+  the home rows, /witness-first and /batches; /desk/<doc>/edition serves only the text's own file.
+- scripts/desk_counts.py: data/desk_counts.json, the counts of every text (one grouped query a table), made again
+  when missing or older than 12 hours and by "Refresh counts (free)"; /read and /library read it, so /library no
+  longer counts every passage on each visit; maintenance_runner.ps1 and restart_dashboard.ps1 treat that job as a
+  reader.
+- WITNESS_LICENCE (patch_witness_licence): corpus_sync reads a witness's licence from its own source file (TEI
+  licence, the html header's Licence field, or a grant of a CC licence in the header); GRETIL's reference-only legacy
+  files (the Satapatha) and files with no statement are not sent; a witness already on the site is kept, HELD.
+- GITIGNORE_DESK_CACHES: data/elsewhere/, data/witness_batches/*.done, data/witness_decisions.json and the other
+  desk caches and temp files ignored; the 17 committed caches untracked with git rm --cached (the files stay).
+- tests: test_desk_read_2026_12_12, test_witness_licence_2026_12_12; test_desk_genealogy_2026_12_12 and
+  test_witness_release_2026_12_11 updated.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_012GV6prdH83N35cbruZzgTk

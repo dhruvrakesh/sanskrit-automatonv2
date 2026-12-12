@@ -25,8 +25,13 @@ ENVS = ("SA_SOURCE_VERDICTS", "SA_WITNESSES", "SA_EDITIONS", "SA_WITNESS_CONFIRM
 GRETIL_URL = "https://gretil.sub.uni-goettingen.de/gretil/corpustei/transformations/html/sa_scan.htm"
 WITHDRAW = ('python scripts\\repair_text.py --doc Scan --withdraw "its e-text witness Scan__w_gretil was adopted '
             '(confirmed 2026-12-11)"')
+# WITNESS_LICENCE_2026_12_12: GRETIL's TEI files state their licence, and corpus_sync.py reads it from them (never
+# assumes it): the fixtures state it as GRETIL's html transformations do (tests/test_witness_licence_2026_12_12.py)
+CC_LINE = ("<p><a href=\"https://creativecommons.org/licenses/by-nc-sa/4.0/\">Distributed under a Creative Commons "
+           "Attribution-NonCommercial-ShareAlike 4.0 International License.</a></p>")
 HEADER = ("<html><head><title>T</title><style>p {x: y}</style></head><body><h1>%s</h1><h2>Header</h2>%s"
-          "<p><b>Publisher:</b> GRETIL</p><h2>Text</h2><p>vrddhir ad aic</p></body></html>")
+          "<p><b>Publisher:</b> GRETIL</p><h4>Licence:</h4>" + CC_LINE +
+          "<h2>Text</h2><p>vrddhir ad aic</p></body></html>")
 # e-text files: witness -> (scan folder or None for data/raw_witness's absolute path, file name, header fields)
 SOURCES = {
     "Scan__w_gretil": ("Scan", "sa_scan.htm", "<p><b>Data entry:</b> A. Inputter</p><p><b>Source:</b> An edition, 1900.</p>"),
@@ -117,7 +122,8 @@ class Base(unittest.TestCase):
             (t / k).mkdir()
             os.environ[k] = str(t / k)
         for code, (folder, name, head) in SOURCES.items():
-            body = HEADER % (code, head) if head is not None else "<html><body><p>no header here</p></body></html>"
+            body = (HEADER % (code, head) if head is not None
+                    else "<html><body><p>no header here</p>%s</body></html>" % CC_LINE)   # its licence, no header
             if folder:
                 (t / "SA_SOURCES_DIR" / folder).mkdir()
                 (t / "SA_SOURCES_DIR" / folder / name).write_text(body, encoding="utf-8")
@@ -174,9 +180,10 @@ class TheRule(Base):
         self.assertIn("local only: the register says witness", p["Local__w_gretil"]["why"])
         self.assertIn("local only: the register says withdrawn", p["Gone__w_gretil"]["why"])
         self.assertTrue(p["Kept__w_gretil"]["send"], "in repair after its release: released, as any text")
-        for code in ("Nohdr__w_gretil", "Bare__w_gretil"):   # no data entry in its file / no file at all
-            self.assertEqual(p[code]["why"], "credit incomplete: add its data-entry line to configs\\editions.json "
-                                             "(enabled:false)", code)
+        self.assertEqual(p["Nohdr__w_gretil"]["why"], "credit incomplete: add its data-entry line to "
+                                                      "configs\\editions.json (enabled:false)", "no data entry")
+        self.assertIn("no e-text file of it was found to read its licence from", p["Bare__w_gretil"]["why"],
+                      "no file at all: GRETIL's licence is not assumed (WITNESS_LICENCE_2026_12_12)")
         self.assertIn("B. C. Law", p["Bc_law_tribes__w_gretil"]["why"])
         for code in ("bc_law", "b_c_law", "bclaw", "B. C. Law", "x__bclaw__w_gretil"):
             self.assertIn("B. C. Law", cs.never_shown(code, {}), code)
@@ -198,8 +205,8 @@ class TheRule(Base):
         s = p["Star__w_etext"]["credit"]
         self.assertEqual((s["credit"], s["_basis"], s["label"]), ("input by A. Person", "configs/editions.json",
                                                                   "GRETIL e-text"))
-        self.assertEqual(p["Bare__w_gretil"]["credit"]["licence"], "CC BY-NC-SA 4.0", "no line: its name says GRETIL")
-        self.assertTrue(p["Bare__w_gretil"]["credit"]["_incomplete"])
+        self.assertEqual(p["Bare__w_gretil"]["credit"], {}, "no line, no file: no licence is assumed")
+        self.assertTrue(p["Bare__w_gretil"]["hold"])
 
 
 def seed(test, server, code, rows_only=False):
@@ -340,7 +347,8 @@ class HeldOnTheSite(Base):
         before = {t: {k: dict(v) for k, v in server.t[t]["Scan__w_gretil"].items()} for t in ("passages",)}
         row_before = dict(server.t["docs"]["*"]["Scan__w_gretil"])
         self.assertIn("credit", row_before["row"])
-        (Path(os.environ["SA_SOURCES_DIR"]) / "Scan" / "sa_scan.htm").unlink()   # its data entry is gone
+        (Path(os.environ["SA_SOURCES_DIR"]) / "Scan" / "sa_scan.htm").write_text(
+            HEADER % ("Scan__w_gretil", ""), encoding="utf-8")   # its data entry is gone (its licence stays)
         s = self.sync(server)
         self.assertEqual(s["stopped"], "done", s)
         self.assertEqual(s["verified"]["groups_different"], 0)

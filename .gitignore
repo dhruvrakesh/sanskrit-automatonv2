@@ -170,3 +170,21 @@ data/auto_repair_log.jsonl
 data/auto_repair_state.json
 data/auto_repair.lock
 data/auto_repair*.tmp
+# DESK_READ_2026_12_12: the desk's counts of every text (scripts/desk_counts.py), made again from the database (free)
+data/desk_counts.json
+data/desk_counts.json.tmp_*
+# GITIGNORE_DESK_CACHES_2026_12_12 (WITNESS_LICENCE_2026_12_12): the desk's caches stay on the PC. release.ps1's
+# git add -A took them into 6d12723e; they are made again by the desk and its scripts: data/elsewhere/ (elsewhere.py,
+# a cache a text), a batch's .done markers (witness_batch.py), the measurement (witness_first.py), the last "Plan
+# again" and the genealogy page's runs (dashboard.py), the batch lock, and their temp files. Kept in the repository:
+# data/witness_batches.jsonl, data/witnesses.jsonl, data/source_verdicts.jsonl, and data/witness_confirmed.jsonl
+# when it exists (witness_first.py --confirm writes it).
+data/elsewhere/
+data/witness_batches/*.done
+data/witness_decisions.json
+data/witness_decisions.json.tmp_witness_first
+data/witness_batch_plan.json
+data/witness_batch_plan.json.tmp
+data/genealogy_runs.json
+data/genealogy_runs.json.tmp
+data/witness_batch.lock

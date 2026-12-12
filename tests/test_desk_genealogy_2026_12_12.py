@@ -568,8 +568,11 @@ class ThePatcher(unittest.TestCase):
             self.assertIn("CHECK OK: 2 file(s) to write. Nothing written.", r.stdout)
             r = subprocess.run(pat, cwd=td, capture_output=True, text=True, env=env)
             self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-            for f in self.FILES:
-                self.assertEqual((t / f).read_bytes(), (REPO / f).read_bytes(), f)
+            for f in self.FILES:   # DESK_READ_2026_12_12: a later patch of the file keeps this one's result in its backup
+                later = [b for b in (REPO / f).parent.glob(Path(f).name + ".bak_*")
+                         if ".bak_deskgenealogy_" not in b.name and MARK.encode() in b.read_bytes()]
+                want = min(later, key=lambda b: b.stat().st_mtime) if later else REPO / f
+                self.assertEqual((t / f).read_bytes(), want.read_bytes(), f)
             self.assertIn("Nothing to do", subprocess.run(pat, cwd=td, capture_output=True, text=True, env=env).stdout)
             for f in self.FILES:
                 shutil.copy2(baks[f][0], t / f)

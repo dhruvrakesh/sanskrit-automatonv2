@@ -18,6 +18,9 @@ WITNESS_RELEASE_2026_12_11: an e-text witness (<scan>__w_<site>, etext_witness.p
 released, its licence is known and lets the site show it, it is on no never-show list, and the site can show its credit
 (C32: docs/cloud/C32_WITNESS_CREDIT.sql); it carries its credit in its docs row. Its scan is never withdrawn here: the
 plan prints the command, for the owner to run once he has read the witness on the site (the rule: witness_plan below).
+WITNESS_LICENCE_2026_12_12: a witness's licence is read from its own e-text file (a TEI licence, or an explicit Creative
+Commons statement), never assumed for its site: a file "for reference purposes only" (GRETIL's legacy *_u.htm), or one
+with no licence statement, is not sent unless configs/editions.json records the owner's decision (file_licence below).
 
 How it is idempotent:
   - every row gets row_hash = md5 of its mirrored columns;
@@ -229,8 +232,9 @@ def _withdrawn_docs() -> set:
 #      "withdrawn" records is "released" (a witness in repair keeps its last version on the site, as any text);
 #   2. its licence is known and lets the site show it, and its credit is whole: the source and licence of its entry in
 #      configs/editions.json (an entry with "enabled": false will do), else GRETIL's when its line in
-#      data/witnesses.jsonl names GRETIL (or, with no line, its name ends __w_gretil): CC BY-NC-SA 4.0, GRETIL and the
-#      file's address; and its data entry, the entry's "credit" or the "Data entry:" (or "Input by") line of the GRETIL
+#      data/witnesses.jsonl names GRETIL (or, with no line, its name ends __w_gretil): the licence its own file states
+#      (WITNESS_LICENCE_2026_12_12, below; never assumed), GRETIL and the file's address; and its data entry, the
+#      entry's "credit" or the "Data entry:" (or "Input by") line of the GRETIL
 #      file it was read from (data/raw_witness/<witness>/witness.json "file", else sources/<scan>/<file>). Without a
 #      data entry it is not sent: "credit incomplete";
 #   3. it is on no never-show list: the Mahabharata e-text (BORI 1999: GRETIL's file is for reference purposes only),
@@ -269,6 +273,236 @@ NEVER_SHOW = ((r"(^|[^a-z0-9])(mbh|mahabharata)",
                "the Mahabharata e-text (BORI, 1999): GRETIL's file is for reference purposes only"),
               (r"(^|[^a-z])b[\s._-]*c[\s._-]*law([^a-z]|$)|bimala[\s._-]*churn", "B. C. Law's book, in copyright"))
 WITNESS_PUB = ("witness", "released", "withdrawn")
+
+# --- WITNESS_LICENCE_2026_12_12: a witness's licence is read from its own file, never assumed -----------------------
+# GRETIL's TEI files (corpustei: sa_*.xml and their html transformations) state their licence, the "Licence:" field of
+# the html's header or <licence> in the XML's <availability>: CC BY-NC-SA 4.0. Its legacy files (*_u.htm and the
+# plain text; the Satapatha's sb_01_u.htm to sb_14_u.htm) say "THIS GRETIL TEXT FILE IS FOR REFERENCE PURPOSES ONLY!
+# COPYRIGHT AND TERMS OF USAGE AS FOR SOURCE FILE." and state no licence. So a witness with no entry in
+# configs/editions.json goes only on the licence its own file states (every file, for one read from a folder): a TEI
+# licence, else an explicit Creative Commons statement in a file that does not say "for reference purposes only". A
+# reference-only file, a file with no statement, or no file found: not sent; a released witness the site has is kept
+# there as it is (a HELD: line), as for any licence that fails. What allows it: a licensed TEI copy of the same text
+# made its witness (etext_witness.py), or the owner's decision recorded where a licence is recorded today: an entry
+# in configs/editions.json ("doc", "enabled": false, a "source" with its "name", "licence" and "credit");
+# configs/edition_rights.json records only what is withheld ("withhold_frontmatter") or never shown ("never_show").
+LICENCE_MARK = "WITNESS_LICENCE_2026_12_12"
+REFERENCE_ONLY_RE = r"(?i)for\s+reference\s+purposes\s+only"
+CC_URL_RE = r"(?i)creativecommons\.org/(licenses|publicdomain)/([a-z]+(?:-[a-z]+)*)/(\d+(?:\.\d+)?)"
+CC_WORDS_RE = (r"(?i)creative\s+commons\s+"
+               r"(attribution(?:[\s-]+(?:non-?commercial|share-?alike|no-?deriv(?:ative)?s?))*)[\s-]+(\d+(?:\.\d+)?)")
+CC_ABBR_RE = r"\bCC[\s-]+(BY(?:-(?:NC|ND|SA))*)[\s-]+(\d+(?:\.\d+)?)\b|\b(CC0)[\s-]+(1\.0)\b"
+HEADER_FIELD_RE = (r"(?is)>\s*(?:Interpretive markup|Notes|Revisions|Data entry|Contribution|Date of this version|"
+                   r"Source|Publisher)\s*:\s*<")
+LICENCE_HEAD_CHARS = 16384   # an explicit statement is looked for in the header only: before the text, at most this
+GRANT_RE = r"(?i)\b(?:distributed|licen[cs]ed|available|released)(?:\s+[^\s.;:!?<>]+){0,6}?\s+under\b"   # a grant:
+# "Distributed under a Creative Commons ...", "Distributed by GRETIL and SARIT under a Creative Commons ..."
+OUTSIDE = "<a name outside its folder>"   # a "files" entry that is not a path inside the witness's folder: refused
+ALLOW_LICENCE = ("it goes once its witness is a licensed TEI copy of the same text (GRETIL's corpustei), or once you "
+                 "record your decision in configs\\editions.json: an entry {\"doc\": \"%s\", \"enabled\": false, "
+                 "\"source\": {\"name\", \"licence\", \"credit\"}}")
+
+
+def _cc_name(kind, code, ver) -> str:
+    """WITNESS_LICENCE_2026_12_12: a Creative Commons address's licence: licenses/by-nc-sa/4.0 -> CC BY-NC-SA 4.0,
+    publicdomain/zero/1.0 -> CC0 1.0, publicdomain/mark/1.0 -> PUBLIC DOMAIN; '' for any other."""
+    if kind.lower() == "publicdomain":
+        return {"zero": "CC0 %s" % ver, "mark": "PUBLIC DOMAIN"}.get(code.lower(), "")
+    return "CC %s %s" % (code.upper(), ver)
+
+
+def _cc_words(words, ver) -> str:
+    """WITNESS_LICENCE_2026_12_12: "Attribution-NonCommercial-ShareAlike", "4.0" -> CC BY-NC-SA 4.0."""
+    w = "".join(ch for ch in words.lower() if ch.isalpha())
+    return "CC %s %s" % ("-".join(["BY"] + [k for k, x in (("NC", "noncommercial"), ("ND", "noderiv"),
+                                                            ("SA", "sharealike")) if x in w]), ver)
+
+
+def _sentence(text: str, a: int, b: int, here: bool = False) -> str:
+    """WITNESS_LICENCE_2026_12_12: the sentence of `text` around [a, b), and the next when it speaks of copyright or
+    terms (GRETIL's legacy notice is two), at most 300 characters, without a rule of asterisks or dashes; `here`: it
+    begins at a, else after the sentence or the label ("Licence:") before it."""
+    import re
+    s = a if here else max([m.end() for m in re.finditer(r"[.!?]|:(?=\s)", text[:a])] or [0])   # or a label's colon
+    m = re.search(r"[.!?](\s|$)", text[b:])
+    e = b + (m.end() if m else len(text) - b)
+    n = re.match(r"\s*([^.!?]*\b(?:copyright|terms)\b[^.!?]*[.!?])", text[e:], re.I)
+    if n:
+        e += n.end()
+    return " ".join(re.sub(r"[*=_~#-]{3,}", " ", text[s:e]).split())[:300]   # no rules of asterisks
+
+
+def _licence_head(raw: str) -> str:
+    """WITNESS_LICENCE_2026_12_12: the part of a file where an explicit licence statement counts: its header, before
+    its text (the first <h2>Text</h2>, a TEI <text>, a "# Text" line), at most LICENCE_HEAD_CHARS; without <footer>,
+    <nav> and <aside> (cut at one left open) and list items that begin with a link (a site's footer, its links)."""
+    import re
+    head = raw[:LICENCE_HEAD_CHARS]
+    m = re.search(r"(?im)<h2[^>]*>\s*Text\s*</h2>|<text\b|^[ \t]*#[ \t]*Text[ \t]*$", head)
+    head = head[:m.start()] if m else head
+    head = re.sub(r"(?is)<(footer|nav|aside)\b.*?</\1\s*>", " ", head)
+    m = re.search(r"(?i)<(?:footer|nav|aside)\b", head)
+    head = head[:m.start()] if m else head
+    return re.sub(r"(?is)<li\b[^>]*>\s*<a\b.*?(?:</li\s*>|$)", " ", head)
+
+
+def file_licence(path) -> dict:
+    """WITNESS_LICENCE_2026_12_12: what an e-text file says of its licence: {"licence": its name ("CC BY-NC-SA 4.0")
+    or '', "statement": the file's words, "kind"}: kind "tei" (a TEI licence: <licence> in the XML's <availability>,
+    or the "Licence:" field of a GRETIL html header), "reference" ("for reference purposes only"), "cc" (an explicit
+    grant in the header of a file that is not for reference only: "distributed / licensed / available / released
+    under" a Creative Commons licence, _licence_head), "none" (no statement) or "unread". Read as etext_header reads
+    (UTF-8, else cp1252, strictly; up to HEADER_MAX_BYTES)."""
+    import html as _html
+    import re
+    try:
+        with open(path, "rb") as f:
+            data = f.read(HEADER_MAX_BYTES)
+    except (OSError, ValueError):
+        return {"licence": "", "statement": "", "kind": "unread"}
+    if len(data) == HEADER_MAX_BYTES and b"\n" in data:
+        data = data[:data.rindex(b"\n")]
+    raw = None
+    for enc in ("utf-8", "cp1252"):
+        try:
+            raw = data.decode(enc)
+            break
+        except UnicodeDecodeError:
+            continue
+    if raw is None:
+        return {"licence": "", "statement": "", "kind": "unread"}
+    text = lambda seg: " ".join(_html.unescape(re.sub(r"<[^>]+>", " ", seg)).split())
+
+    def named(seg) -> str:
+        m = re.search(CC_URL_RE, seg)
+        if m and _cc_name(*m.groups()):
+            return _cc_name(*m.groups())
+        t = text(seg)
+        m = re.search(CC_WORDS_RE, t)
+        if m:
+            return _cc_words(*m.groups())
+        m = re.search(CC_ABBR_RE, t)
+        return ("CC %s %s" % (m.group(1).upper(), m.group(2)) if m.group(1) else "CC0 1.0") if m else ""
+
+    def said(seg) -> str:
+        t = text(seg)
+        for pat in (CC_WORDS_RE, CC_ABBR_RE):
+            m = re.search(pat, t)
+            if m:
+                return _sentence(t, m.start(), m.end())
+        m = re.search(CC_URL_RE, seg)
+        return (t[:300] or m.group(0)) if m else t[:300]
+
+    seg = None
+    m = re.search(r"(?is)<availability\b[^>]*>(.*?)</availability>", raw)
+    if m:
+        lm = re.search(r"(?is)<licence\b[^>]*>.*?</licence>|<licence\b[^>]*/>", m.group(1))
+        seg = lm.group(0) if lm else m.group(1)
+    else:
+        h = re.search(r"(?is)>\s*Header\s*</h2>(.*?)<h2[^>]*>\s*Text\s*</h2>", raw)
+        lm = re.search(r"(?is)>\s*Licen[cs]e\s*:\s*<", h.group(1)) if h else None
+        if lm:
+            rest = h.group(1)[lm.end() - 1:]
+            nx = re.search(HEADER_FIELD_RE, rest)
+            seg = rest[:nx.start() + 1] if nx else rest
+    if seg is not None:
+        return {"licence": named(seg), "statement": said(seg), "kind": "tei"}
+    m = re.search(REFERENCE_ONLY_RE, raw)
+    if m:
+        t = text(raw[max(0, m.start() - 400):m.end() + 400])
+        n = re.search(r"(?i)\bthis\b[^.!?]{0,60}?for\s+reference\s+purposes\s+only", t)   # "THIS GRETIL TEXT FILE"
+        n = n or re.search(REFERENCE_ONLY_RE, t)
+        if n is None:   # a stray "<" before the notice and a ">" after it: the tags' stripper took it
+            return {"licence": "", "statement": " ".join(raw[m.start():m.end()].split()), "kind": "reference"}
+        return {"licence": "", "statement": _sentence(t, n.start(), n.end(), n.group(0)[:4].lower() == "this"),
+                "kind": "reference"}
+    head = _licence_head(raw)
+    for g in re.finditer(GRANT_RE, head):   # "Distributed under <a href=...>a Creative Commons ...": the next 300
+        seg = head[g.start():g.end() + 300]
+        if named(seg):
+            return {"licence": named(seg), "statement": said(seg), "kind": "cc"}
+    return {"licence": "", "statement": "", "kind": "none"}
+
+
+def _in_folder(q: Path, name) -> Path:
+    """WITNESS_LICENCE_2026_12_12: a "files" entry of a witness read from a folder: a relative path inside it
+    (subfolders allowed), else q / OUTSIDE (never read: the witness is refused): '..', an absolute path, a drive."""
+    s = name.replace("\\", "/") if isinstance(name, str) else ""
+    parts = [x for x in s.split("/") if x not in ("", ".")]
+    if not parts or "\x00" in s or s.startswith("/") or ntpath.splitdrive(s)[0] or ".." in parts:
+        return q / OUTSIDE
+    p = q.joinpath(*parts)
+    try:
+        p.resolve().relative_to(q.resolve())
+    except (OSError, ValueError, RuntimeError):
+        return q / OUTSIDE
+    return p
+
+
+def witness_files(code: str, line: dict) -> list:
+    """WITNESS_LICENCE_2026_12_12: the e-text file(s) a witness was read from: witness_source's file, else the files of
+    the folder its witness.json "file" names (its "files" list: names or paths inside the folder, _in_folder; else, as
+    when "files" is not a list, every file there but *.json); [] when none."""
+    sf = witness_source(code, line)
+    if sf:
+        return [sf]
+    j = _json_file("SA_NO_SUCH_VARIABLE", Path(os.environ.get("SA_RAW_WITNESS") or RAW_WITNESS_DIR) / code /
+                   "witness.json")
+    f = str((j or {}).get("file") or "").strip() if isinstance(j, dict) else ""
+    if not f:
+        return []
+    q = Path(f.replace("\\", "/"))
+    q = q if q.is_absolute() else ROOT / q
+    try:
+        if not q.is_dir():
+            return []
+        fl = j.get("files")
+        fl = fl if isinstance(fl, list) else []
+        if fl:
+            return [_in_folder(q, x.get("name") if isinstance(x, dict) else x) for x in fl]
+        return sorted(x for x in q.iterdir() if x.is_file() and x.suffix.lower() != ".json")
+    except (OSError, ValueError):
+        return []
+
+
+def witness_licence(code: str, line: dict) -> dict:
+    """WITNESS_LICENCE_2026_12_12: the licence a witness's own file(s) state: {"licence", "statement", "kind", "files",
+    "why"}: the one licence every file states, else licence '' and why: what its file says, and what would allow it."""
+    files = witness_files(code, line)
+    out = {"licence": "", "statement": "", "kind": "", "files": [p.name for p in files], "why": ""}
+    allow = ALLOW_LICENCE % code
+    if not files:
+        out["why"] = ("no e-text file of it was found to read its licence from (data\\raw_witness\\%s\\witness.json "
+                      "\"file\", or sources\\<scan>\\<file>), and a licence is never assumed; %s" % (code, allow))
+        return out
+    seen = []
+    for p in files:
+        if p.name == OUTSIDE:
+            seen.append((p, {"licence": "", "statement": "", "kind": "outside"}))
+            continue
+        try:
+            seen.append((p, file_licence(p)))
+        except Exception:   # never stops the mirror: a file that cannot be read is refused
+            seen.append((p, {"licence": "", "statement": "", "kind": "unread"}))
+    bad = [(p, r) for p, r in seen if not r["licence"]]
+    if bad:
+        p, r = bad[0]
+        more = ((" (and %d more of its %d files)" % (len(bad) - 1, len(files))) if len(bad) > 1 else
+                (" (one of its %d files)" % len(files)) if len(files) > 1 else "")
+        said = {"reference": "says \"%s\" and states no licence" % r["statement"],
+                "tei": "states no licence the site may take as one (\"%s\")" % r["statement"],
+                "unread": "could not be read",
+                "outside": "is not a path inside its folder (its witness.json \"files\")"}.get(r["kind"],
+                                                                                                "states no licence")
+        out.update(statement=r["statement"], kind=r["kind"])
+        out["why"] = "its file %s%s %s: a licence is never assumed; %s" % (p.name, more, said, allow)
+        return out
+    names = sorted({r["licence"] for _p, r in seen})
+    if len(names) > 1:
+        out["why"] = "its files state different licences (%s); %s" % (", ".join(names), allow)
+        return out
+    out.update(licence=names[0], statement=seen[0][1]["statement"], kind=seen[0][1]["kind"])
+    return out
 
 
 def _register_records() -> dict:
@@ -371,7 +605,7 @@ def etext_header(path) -> dict:
     try:
         with open(path, "rb") as f:
             data = f.read(HEADER_MAX_BYTES)
-    except OSError:
+    except (OSError, ValueError):   # WITNESS_LICENCE_2026_12_12: a bad name never stops the mirror
         return {}
     if len(data) == HEADER_MAX_BYTES and b"\n" in data:
         data = data[:data.rindex(b"\n")]   # a whole last line: never half a character
@@ -435,7 +669,9 @@ def licence_shown(name) -> bool:
 def witness_credit(code: str, line: dict, editions=None) -> dict:
     """WITNESS_RELEASE_2026_12_11: the credit a witness carries to the site; {} when its licence is not known, and
     "_incomplete" when no data entry is found. Its entry in configs/editions.json first (SA_EDITIONS names another
-    file), else GRETIL's; the data entry the entry's "credit", else the GRETIL file's header ("Data entry: ...")."""
+    file), else GRETIL's; the data entry the entry's "credit", else the GRETIL file's header ("Data entry: ...").
+    WITNESS_LICENCE_2026_12_12: GRETIL's licence is the one its own file states (witness_licence); when it states none,
+    {"_refused": why} (not sent)."""
     eds = editions if editions is not None else (_json_file("SA_EDITIONS", EDITIONS_PATH) or {})
     ents = [e for e in ((eds.get("editions") if isinstance(eds, dict) else None) or [])
             if isinstance(e, dict) and e.get("doc") == code]
@@ -448,14 +684,20 @@ def witness_credit(code: str, line: dict, editions=None) -> dict:
     if src:
         name, curl, credit, lic = src.get("name"), _https(src.get("url")), src.get("credit"), src.get("licence")
         lurl, note, basis = _https(src.get("licence_url")), src.get("note"), "configs/editions.json"
+        own = witness_licence(code, line)   # WITNESS_LICENCE_2026_12_12: the owner's entry decides; its file is noted
+        if own["files"] and own["licence"] != " ".join(str(lic).split()):
+            basis += " (your decision; its own file: %s)" % (own["licence"] or own["kind"] or "no licence")
     elif site == "gretil" or GRETIL_HOST in url:
         f = str(line.get("file") or "").strip()
-        name, curl, credit, lic = GRETIL_NAME + (", file %s" % f if f else ""), url or GRETIL_HOME, "", CC_BY_NC_SA_4
-        lurl, note, basis = "", "", "GRETIL"
+        own = witness_licence(code, line)   # WITNESS_LICENCE_2026_12_12: read from its own file, never assumed
+        if not own["licence"]:
+            return {"of": of, "site": site, "_refused": own["why"], "_basis": "its own file"}
+        name, curl, credit, lic = GRETIL_NAME + (", file %s" % f if f else ""), url or GRETIL_HOME, "", own["licence"]
+        lurl, note, basis = "", "", "GRETIL (its licence read from its file)"
     else:
         return {}
     if not str(credit or "").strip() or not src:   # the data entry (and GRETIL's source): the file's own header
-        sf = witness_source(code, line)
+        sf = witness_source(code, line) or next(iter(witness_files(code, line)), None)   # a folder: its first file
         hdr = etext_header(sf) if sf else {}
         if not str(credit or "").strip() and hdr.get("data_entry"):
             credit, basis = "Data entry: %s" % hdr["data_entry"], basis + " + the file's header"
@@ -502,6 +744,8 @@ def witness_plan(codes, reg=None) -> dict:
             if not cr:
                 p["why"] = ("its licence is not known: give it a source and a licence in configs/editions.json (an "
                             "entry with \"enabled\": false will do)")
+            elif cr.get("_refused"):   # WITNESS_LICENCE_2026_12_12: its own file states no licence the site may take
+                p["why"] = cr["_refused"]
             elif not licence_shown(cr.get("licence")):
                 p["why"] = "its licence (%s) does not let the site show it" % cr.get("licence")
             elif cr.get("_incomplete"):

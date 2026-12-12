@@ -237,6 +237,7 @@ select.engine-select:focus{outline:none;border-color:var(--gold)}
     <div class="top-bar-spacer"></div>
     <nav class="topnav" aria-label="The Automaton's pages"><!-- NAV_MENUS_2026_10_18: every page in six menus -->
     <details class="tn" ontoggle="if(this.open)document.querySelectorAll('details.tn[open]').forEach(function(d){if(d!==this)d.open=false},this)" onmouseenter="clearTimeout(this._tnT)" onmouseleave="var d=this;clearTimeout(d._tnT);d._tnT=setTimeout(function(){d.open=false},450)"><summary>&#128218; Texts</summary><div class="tn-pop">
+      <a href="/read" target="_blank" title="DESK_READ_2026_12_12: every text and the ways to read it: the reader, the scholarly English, the edition, the published edition, the site">&#128214; Read the texts<span class="tn-d">every text: the reader, the scholarly English, the editions</span></a>
       <a href="/shelf" title="Shelf: every text by collection, with covers and editions (SHELF_2026_10_04)" style="color:var(--gold);text-decoration:none;font-size:13px;margin-right:12px">&#x1F4DA; Shelf</a>
       <a class="btn-refresh" href="/library" target="_blank" style="text-decoration:none;margin-right:6px" title="Browse & read translated texts">&#128218; Library</a>
       <a class="btn-refresh" href="/desk" target="_blank" style="text-decoration:none;margin-right:6px" title="TRANSLATION_DESK_2026_10_17: every text by its stage (the scholarly edition, ready to translate, translated, the reading first), and the scholarly English begun from its page">&#128221; Desk</a>
@@ -821,6 +822,33 @@ function docStateHtml(r) {
   return h ? '<div style="line-height:1.2">' + h + '</div>' : '';
 }
 
+// DESK_READ_2026_12_12: the ways to read a text, under its name: Read (the reader), Scholarly (when it has scholarly
+// English), Edition (made: /desk/<doc>/edition; else its desk page makes it), Published and On the site (r.read)
+function readLinksHtml(r) {
+  if (!r || !r.doc) return '';
+  var q = function(s){ return esc(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
+  var site = function(u){ return typeof u === 'string' && u.indexOf('https://srangam.nartiang.org/') === 0; };
+  var d = q(encodeURIComponent(String(r.doc))), rd = r.read || {}, s = r.scholar || {};
+  var st = 'display:inline-block;margin:3px 6px 0 0;font-size:10px;text-decoration:none;';
+  var go = st + 'color:var(--gold);border:1px solid var(--gold-dim);border-radius:3px;padding:0 5px';
+  var h = '<a href="/reader/' + d + '" target="_blank" title="Read it: the Sanskrit, its IAST, the working English and the Hindi, verse by verse" style="' + go + '">&#128214; Read</a>';
+  if (s.verses) {
+    h += '<a href="/scholar/' + d + '" target="_blank" title="' + q('The scholarly English, verse by verse: ' + s.verses + ' verses') + '" style="' + go + '">Scholarly</a>';
+  }
+  if (rd.edition) {
+    h += '<a href="/desk/' + d + '/edition" target="_blank" title="The newest scholarly edition made on its desk page" style="' + go + '">Edition</a>';
+  } else {
+    h += '<a href="/desk/' + d + '" target="_blank" title="No edition made yet: its desk page makes it (free)" style="' + st + 'color:var(--muted)">Edition: not made</a>';
+  }
+  (rd.published || []).forEach(function(p){
+    if (p && site(p.url)) h += '<a href="' + q(p.url) + '" target="_blank" rel="noopener" title="' + q('Published on Srangam: ' + (p.title || '')) + '" style="' + go + '">Published</a>';
+  });
+  if (site(rd.site)) {
+    h += '<a href="' + q(rd.site) + '" target="_blank" rel="noopener" title="' + q(rd.site_title || 'Its page in the working corpus on Srangam (signed-in readers)') + '" style="' + go + '">' + (rd.site_next ? 'Site: next run' : 'On the site') + '</a>';
+  }
+  return '<div class="doc-read" style="line-height:1.3">' + h + '</div>';
+}
+
 function renderPipeline(rows) {
   window._lastPipeRows = rows;
   rows = sortRows(rows);
@@ -879,7 +907,7 @@ function renderPipeline(rows) {
         '</div>';
     }
     const docCell =
-      '<div class="doc-name">' + esc(r.doc) + '</div>' + ocrLine + compLine + docStateHtml(r) +   // BENCH_DESK_2026_10_16
+      '<div class="doc-name">' + esc(r.doc) + '</div>' + readLinksHtml(r) + ocrLine + compLine + docStateHtml(r) +   // BENCH_DESK_2026_10_16; DESK_READ_2026_12_12
       '<div class="doc-status-chip">' +
         (isRun ? '<span class="chip-run">&#9898; running</span>' : '') +
       '</div>';

@@ -863,7 +863,8 @@ def api_status():
     exports = pathlib.Path(request.args.get("exports") or "exports")
     if request.args.get("fresh") == "1":
         _status_forget()
-    return jsonify(_status_decorate(_status_cached(inbox, raw, dbp, exports), dbp))   # BENCH_DESK_2026_10_16: the register, the scholarly English
+    rows = _status_decorate(_status_cached(inbox, raw, dbp, exports), dbp)   # BENCH_DESK_2026_10_16: the register, the scholarly English
+    return jsonify(_rd_status(rows, dbp))   # DESK_READ_2026_12_12: the ways to read each text ("read")
 
 
 @app.get("/api/health")
@@ -3067,9 +3068,10 @@ pre{white-space:pre-wrap;font-size:11px;line-height:1.4;background:var(--card2);
 </style>"""
 
 
-def _desk_head(title: str) -> str:
+def _desk_head(title: str) -> str:   # DESK_READ_2026_12_12: Read the texts (/read) beside the desk
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,'
-            'initial-scale=1"><title>%s</title>%s</head><body><header><a href="/">&larr; Dashboard</a><a href="/desk">'
+            'initial-scale=1"><title>%s</title>%s</head><body><header><a href="/">&larr; Dashboard</a><a href="/read">'
+            'Read the texts</a><a href="/desk">'
             'The desk</a><a href="/library">Library</a><a href="/scholar">Scholarly English</a><a href="/path">The path</a>'
             '<a href="/sources">Sources &amp; repairs</a><a href="/benchmarks">Benchmarks</a><h1>%s</h1></header><main>'
             % (title, _DESK_CSS, title))
@@ -3382,6 +3384,7 @@ def desk_edition(doc):
     stem = _ex._safe_filename(d)
     got = sorted((p for p in out.glob(stem + "_*_scholar.html") if p.is_file()), key=lambda p: p.stat().st_mtime) \
         if out.is_dir() else []
+    got = [p for p in got if _rd_edition_re(d).match(p.name)]   # DESK_READ_2026_12_12: this text's own, not a witness's
     if not got:
         return Response("No scholarly edition of %s yet: make it on its desk page (free)." % d, status=404,
                         mimetype="text/plain")
@@ -3922,9 +3925,11 @@ def _wf_rows(res, rule, by, pc, e):
             cmds.append("python scripts\\witness_first.py --unconfirm %s" % doc)
         if r.get("confirm"):
             cmds.insert(0, str(r["confirm"]) + "   (what differs, free)")
-        trs += ('<tr><td><a href="/repair/%s">%s</a><br><span class="muted">%s</span></td><td>%s</td><td>%s</td>'
-                '<td>%s</td><td>%s</td><td>%s%s</td></tr>'
-                % (d, e(doc), e(str(r.get("witness") or "")), covh, diff, verdict, conf, btns,
+        trs += ('<tr><td><a href="/repair/%s">%s</a><br><span class="muted">%s</span>%s</td><td>%s</td><td>%s</td>'
+                '<td>%s</td><td>%s</td><td>%s%s</td></tr>'   # DESK_READ_2026_12_12: the scan and its witness, to read
+                % (d, e(doc), e(str(r.get("witness") or "")),
+                   _rd_pair_links(e, ("Read the scan", doc), ("Read the witness", str(r.get("witness") or ""))),
+                   covh, diff, verdict, conf, btns,
                    "".join('<div class="wfcmd">%s</div>' % e(c) for c in cmds)))
     return trs, tally
 
@@ -4463,10 +4468,11 @@ def _bt_row(e, quote, usd, w: str, i: dict, pr, cf: dict, mk: dict, led: list) -
     ls = ", ".join("%s %s" % (r["state"], r["batch_id"] or r["set"]) for r in lr) or "-"
     nx = "".join('<span class="btcopy">%s</span><span class="btnote">%s</span>' % (e(cmd), e(why))
                  for cmd, why in _bt_next(w, scan, pr, lr, ck, m))
-    return ('<tr><td><a href="/repair/%s">%s</a><br><span class="muted">the e-text of %s (%s)</span></td>'
+    return ('<tr><td><a href="/repair/%s">%s</a><br><span class="muted">the e-text of %s (%s)</span>%s</td>'
             '<td>%s<br><span class="wfnum">measured: %s</span></td><td>%s</td><td><span class="wfnum">%s</span></td>'
             '<td>%s</td></tr>' % (
                 e(quote(w, safe="")), e(w), e(scan), e(i["site"] or "e-text"),
+                _rd_pair_links(e, ("Read the witness", w), ("Read its scan", scan)),   # DESK_READ_2026_12_12
                 ('<span class="wfok">%s</span>' % e(_BT_SHORT.get(ck, ck))) if ck else '<span class="muted">not '
                 'confirmed</span>', e(_BT_SHORT.get(m, m) or "not measured"), pl, e(ls),
                 nx or '<span class="muted">nothing: the scan stays the base</span>'))
@@ -6477,7 +6483,9 @@ def library():
         _pcols = {r[1] for r in con.execute("PRAGMA table_info(passages)")}
         _pfilter = (" AND COALESCE(p.text_type,'mula') NOT IN ('noise','frontmatter')"
                     if "text_type" in _pcols else "")
-        rows = con.execute(
+        # DESK_READ_2026_12_12: the desk's own database: the totals from data/desk_counts.json (no scan); another: as before
+        _rd_lib = _rd_lib_counts(db_path, con, title_expr)
+        rows = _rd_lib["rows"] if _rd_lib is not None else con.execute(
             f"SELECT d.code, {title_expr}, COALESCE(d.category,'other'), "
             "COUNT(p.id), "
             "SUM(CASE WHEN TRIM(COALESCE(p.translation,''))<>'' THEN 1 ELSE 0 END) "
@@ -6485,8 +6493,8 @@ def library():
             "WHERE d.code NOT LIKE '%-RETIRED' "        # hide retired docs (reversible)
             "GROUP BY d.id ORDER BY COALESCE(d.category,'other'), d.code"
         ).fetchall()
-        hi = {}
-        if "translations_l10n" in tset:
+        hi = {} if _rd_lib is None else _rd_lib["hi"]   # DESK_READ_2026_12_12
+        if "translations_l10n" in tset and _rd_lib is None:
             for code, n in con.execute(
                 "SELECT d.code, COUNT(*) FROM translations_l10n l "
                 "JOIN passages p ON p.id=l.passage_id JOIN docs d ON d.id=p.doc_id "
@@ -6496,9 +6504,9 @@ def library():
         # with a link to the methodology, so quality is transparent, not hidden.
         qa = {}
         try:
-            for code, avgqa in con.execute(
+            for code, avgqa in (_rd_lib["qa"].items() if _rd_lib is not None else con.execute(   # DESK_READ_2026_12_12
                 "SELECT d.code, AVG(p.translation_qa) FROM passages p "
-                "JOIN docs d ON d.id=p.doc_id WHERE p.translation_qa IS NOT NULL GROUP BY d.code"):
+                "JOIN docs d ON d.id=p.doc_id WHERE p.translation_qa IS NOT NULL GROUP BY d.code")):
                 if avgqa is not None:
                     qa[code] = round(float(avgqa), 2)
         except Exception:
@@ -6523,7 +6531,10 @@ def library():
         cats.setdefault(cat, []).append((code, title, int(total or 0), en, h, qa.get(code)))
 
     body = ""
-    if not cats:
+    _rd_wait = _rd_lib is not None and not _rd_lib["snap"].get("ok")   # DESK_READ_2026_12_12: not counted yet
+    if _rd_wait:
+        body = '<div class="empty">The texts are listed here once they are counted (above).</div>'
+    elif not cats:
         body = ('<div class="empty">No translated texts yet. '
                 'Translate a document, then it appears here.</div>')
     for cat, docs in cats.items():
@@ -6580,7 +6591,10 @@ def library():
                 f'{_scholar_line(code, sc)}{_redeem_note(code, rdm)}{acts_html}</div>'   # REDEEM_2026_10_14, LIBRARY_SCHOLAR_2026_10_16
             )
         body += '</div>'
-    body += _repair_waiting(rows, cats, notes, aside, judged)   # REPAIR_PATH_2026_10_10: no English yet, held by its scan
+    if not _rd_wait:
+        body += _repair_waiting(rows, cats, notes, aside, judged)   # REPAIR_PATH_2026_10_10: no English yet, held by its scan
+    if _rd_lib is not None:   # DESK_READ_2026_12_12: the time the counts are of, and Refresh counts (free)
+        body = _rd_counts_html(_rd_lib["snap"], _rd_lib["job"], lambda s_: _html.escape(str(s_), quote=True)) + body
 
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -8999,6 +9013,819 @@ minimal placeholder is served in its place. The full dashboard cannot render wit
 (<code>/reader/&lt;doc&gt;</code>), the library (<code>/library</code>) and Ask
 (<code>/ask</code>) pages keep working \u2014 only this landing page is degraded.</p>
 </body></html>"""
+
+# DESK_READ_2026_12_12 -----------------------------------------------------------------------------------------------
+# The owner, 12 Dec 13:31, with the desk's home and /witness-first: "i dont see a ui/ux to get to the scholarly editions
+# and translations from the attached entry points." /read ("Read the texts", the first item under Texts): one row a text
+# of the database, with its kind (a scan, or an e-text witness and its scan), its verses, its working English and Hindi,
+# its scholarly English, its state in the register, its editions (made here; published on Srangam) and the ways to read
+# it: /reader/<doc>, /scholar/<doc> (and as prose), /desk/<doc>/edition, the published edition (the site serves
+# public/scholarly/<slug>.html; its /editions page lists them) and the text's page in the site's working corpus
+# (/corpus/<doc>, for signed-in readers) when the mirror's own rule puts it there. The same links on the dashboard's rows
+# (/api/status: "read", only when it holds something), on /witness-first and on /batches.
+# The counts come from one snapshot, data\desk_counts.json (scripts/desk_counts.py: one grouped query a table), for /read
+# and for the totals of /library on the desk's own database (its count scanned all 225,862 passages: 49 s on a cold
+# disk): built as a desk job when it is missing or older than READ_COUNTS_MAX_AGE_S, and on "Refresh counts (free)"; each
+# page says the time the counts are of and renders at once, never waiting for a count. Read only; a table or a file
+# missing is said, never raised.
+READ_SITE = "https://srangam.nartiang.org"                # publish_editions.SITE_URL; the routes: its src/App.tsx
+READ_EDITIONS_FILE = ROOT / "configs" / "editions.json"   # publish_editions.py's config: its site_repo and its entries
+READ_SITE_INDEX = None                                    # the site's public/scholarly/index.json; None: site_repo's
+READ_EXPORTS_DIR = None                                   # None: ROOT/exports, where /desk/<doc>/edition looks
+READ_SYNC_LOG = ROOT / "data" / "corpus_sync_log.jsonl"   # corpus_sync.py's log: what its runs did of each witness
+READ_RAW_DIR = None                                       # None: ROOT/data/raw, the OCR's pages (<doc>_<NNNN>.jsonl)
+READ_COUNTS_FILE = ROOT / "data" / "desk_counts.json"     # written by scripts/desk_counts.py only (git-ignored)
+READ_COUNTS_MAX_AGE_S = 12 * 3600.0                       # the owner's rule: a snapshot read again every 12 hours at most
+READ_AUTO_EVERY_S = 600.0                                 # a build a page starts by itself: not more often than this
+READ_TTL_S = 30.0
+_RD_CACHE = {"at": 0.0, "key": None, "res": None}
+_RD_SITE = {"at": 0.0, "key": None, "dbkey": None, "res": None}
+_RD_EDS = {"key": None, "ikey": None, "ip": None, "res": None}
+_RD_MADE = {"key": None, "names": []}
+_RD_RUNS = {"key": None, "res": None}
+_RD_KNOWN = {"at": 0.0, "key": None, "res": None}
+READ_SITE_DB_EVERY_S = 60.0                               # the database changed: the site's set read again at most this often
+_RD_COUNTS = {"key": None, "res": None}
+_RD_AUTO = {"at": 0.0}
+_RD_RUN_LOCK = threading.Lock()
+_RD_SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
+_RD_FILE = re.compile(r"^/scholarly/[a-z0-9][a-z0-9-]{0,80}\.html$")
+_RD_STATES = {"released": "released", "witness": "a witness (local only)",
+              "in_repair": "in repair (the site keeps its last version)", "withdrawn": "withdrawn from the site",
+              "held": "held: set aside for a better scan"}
+
+
+def _rd_q(code) -> str:
+    """DESK_READ_2026_12_12: a code as one segment of a path."""
+    from urllib.parse import quote
+    return quote(str(code), safe="")
+
+
+def _rd_json(path):
+    """DESK_READ_2026_12_12: a JSON file read with one short open, read and close (no handle kept: on Windows the
+    writer's os.replace waits for none), or None."""
+    try:
+        with open(str(path), "rb") as f:
+            raw = f.read()
+        return json.loads(raw.decode("utf-8"))
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def _rd_stat(path):
+    """DESK_READ_2026_12_12: (mtime_ns, size) of a file, or None: the key the caches below are read again by."""
+    try:
+        st = os.stat(str(path))
+        return (st.st_mtime_ns, st.st_size)
+    except (OSError, TypeError, ValueError):
+        return None
+
+
+def _rd_epoch(at, utc: bool):
+    """DESK_READ_2026_12_12: a time as the files write it (the mirror's log: UTC, ...Z; the register and
+    data/witnesses.jsonl: this machine's time) in seconds, or None."""
+    try:
+        t = time.strptime(str(at)[:19], "%Y-%m-%dT%H:%M:%S")
+        import calendar
+        return float(calendar.timegm(t)) if utc else time.mktime(t)
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
+def _rd_ed(slug: str, x: dict, published: bool) -> dict:
+    """DESK_READ_2026_12_12: one edition: its address on the site (the index's "file", else /scholarly/<slug>.html as
+    publish_editions.py writes it), its prose (the index's "prose"), its pages and verses."""
+    f = str(x.get("file") or "") if published else ""
+    pr = str(x.get("prose") or "") if published else ""
+    pg = x.get("pages") if isinstance(x.get("pages"), list) else []
+    return {"slug": slug, "title": str(x.get("title") or slug), "published": published,
+            "url": READ_SITE + (f if _RD_FILE.match(f) else "/scholarly/%s.html" % slug),
+            "prose": (READ_SITE + pr) if _RD_FILE.match(pr) else "",
+            "pages": ("%s-%s" % (pg[0], pg[1])) if len(pg) == 2 else "",
+            "verses": x.get("verses") if published and isinstance(x.get("verses"), int) else None}
+
+
+def _rd_editions() -> tuple:
+    """DESK_READ_2026_12_12: ({doc: [edition, ...]}, a note): the entries of configs/editions.json that are enabled,
+    each published when the site's index (public/scholarly/index.json in the config's site_repo) lists it, and the
+    index's editions no longer enabled here (the site serves them all the same). Read again only when one of the two
+    files changes. Never raises."""
+    ek = (_rd_stat(READ_EDITIONS_FILE), str(READ_EDITIONS_FILE), str(READ_SITE_INDEX))
+    c = _RD_EDS
+    if c["res"] is not None and c["key"] == ek and _rd_stat(c["ip"]) == c["ikey"]:
+        return c["res"]
+    cfg = _rd_json(READ_EDITIONS_FILE)
+    cfg = cfg if isinstance(cfg, dict) else {}
+    ents = [x for x in (cfg.get("editions") if isinstance(cfg.get("editions"), list) else []) if isinstance(x, dict)]
+    ip = READ_SITE_INDEX
+    if ip is None and cfg.get("site_repo"):
+        ip = pathlib.Path(str(cfg["site_repo"])) / "public" / "scholarly" / "index.json"
+    idx = _rd_json(ip) if ip is not None else None
+    pub = {}
+    if isinstance(idx, dict) and isinstance(idx.get("editions"), list):
+        for x in idx["editions"]:
+            if isinstance(x, dict) and _RD_SLUG.match(str(x.get("slug") or "")):
+                pub[str(x["slug"])] = x
+    note = "" if isinstance(idx, dict) else ("the site's index of the editions (%s) cannot be read here: an edition "
+                                             "enabled in configs\\editions.json is shown, not whether it is on the site"
+                                             % (ip or "configs\\editions.json names no site_repo"))
+    out, seen = {}, set()
+    for x in ents:
+        slug = str(x.get("slug") or "")
+        if not x.get("enabled") or not _RD_SLUG.match(slug) or not x.get("doc"):
+            continue
+        seen.add(slug)
+        out.setdefault(str(x["doc"]), []).append(_rd_ed(slug, pub.get(slug) or x, slug in pub))
+    for slug, x in pub.items():
+        if slug not in seen and x.get("doc"):
+            out.setdefault(str(x["doc"]), []).append(_rd_ed(slug, x, True))
+    c.update(key=ek, ip=ip, ikey=_rd_stat(ip) if ip is not None else None, res=(out, note))
+    return out, note
+
+
+def _rd_edition_re(code: str):
+    """DESK_READ_2026_12_12: the name of a text's scholarly edition as export_html.py writes it,
+    <doc>_<from>-<to>[_tri]_scholar.html, and no other text's (the pattern <doc>_*_scholar.html of
+    markandeya_purana also took markandeya_purana_w_gretil_626-780_scholar.html, its witness's)."""
+    import export_html as _ex
+    return re.compile(r"^%s_\d+-\d+(?:_[A-Za-z]+)?_scholar\.html$" % re.escape(_ex._safe_filename(str(code))), re.I)
+
+
+def _rd_made(codes) -> set:
+    """DESK_READ_2026_12_12: the codes that have a scholarly edition for /desk/<doc>/edition to serve (_rd_edition_re);
+    the folder listed again only when it changes. Never raises."""
+    d_ = pathlib.Path(READ_EXPORTS_DIR) if READ_EXPORTS_DIR is not None else ROOT / "exports"
+    k = (str(d_), _rd_stat(d_))
+    if _RD_MADE["key"] != k:
+        try:
+            names = [n for n in os.listdir(str(d_)) if n.lower().endswith("_scholar.html")]
+        except OSError:
+            names = []
+        _RD_MADE.update(key=k, names=names)
+    out = set()
+    for c in codes:
+        try:
+            rx = _rd_edition_re(c)
+        except Exception:
+            continue
+        if any(rx.match(n) for n in _RD_MADE["names"]):
+            out.add(c)
+    return out
+
+
+_RD_ON = (": sent", ": the site keeps its copy")
+_RD_OFF = (": released and licensed", ": not sent")
+
+
+def _rd_runs() -> dict:
+    """DESK_READ_2026_12_12: the mirror's successful runs in the last 512 KB of its log (apply true, stopped "done", no
+    error: the 24 failed runs of 25-30 Nov say nothing of the site): {"last": the newest one's time (UTC, ...Z), "seen":
+    {witness: (on the site, the time of the newest successful run that says so)}}. A run scoped to one text (corpus_sync.py
+    --doc X; the log does not record the scope) speaks of X's witnesses only, so each witness is decided by the newest
+    successful run that names it, sent / kept on the site, or not sent. Read again only when the log changes."""
+    k = (str(READ_SYNC_LOG), _rd_stat(READ_SYNC_LOG))
+    if _RD_RUNS["key"] == k and _RD_RUNS["res"] is not None:
+        return _RD_RUNS["res"]
+    res = {"last": "", "seen": {}}
+    try:
+        with open(str(READ_SYNC_LOG), "rb") as f:
+            f.seek(0, 2)
+            n = f.tell()
+            f.seek(max(0, n - 524288))
+            data = f.read()
+    except OSError:
+        data = b""
+    for line in data.decode("utf-8", "replace").splitlines():   # oldest first: a newer run overrides
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if not (isinstance(r, dict) and r.get("apply") is True and r.get("stopped") == "done" and not r.get("error")):
+            continue
+        ts = str(r.get("ts") or "")
+        res["last"] = ts
+        for x in [str(y) for k_ in ("witnesses", "held") for y in (r.get(k_) or []) if isinstance(y, str)]:
+            c, sep, rest = x.partition(":")
+            if " kept as it is on the site" in c:
+                res["seen"][c.split(" kept as it is on the site")[0].strip()] = (True, ts)
+            elif sep and c.strip() and " " not in c.strip():   # "<code>: ...", a code has no space
+                tail = ":" + rest
+                if tail.startswith(_RD_ON):
+                    res["seen"][c.strip()] = (True, ts)
+                elif tail.startswith(_RD_OFF):
+                    res["seen"][c.strip()] = (False, ts)
+    _RD_RUNS.update(key=k, res=res)
+    return res
+
+
+def _rd_site_files() -> list:
+    """DESK_READ_2026_12_12: the files the mirror's rule reads (corpus_sync.py: its register, witnesses, confirmed
+    keys, editions and rights; SA_* name others, the tests) and its log: the site's set is read again when one changes."""
+    return [READ_SYNC_LOG, WITNESSES_LOG,
+            pathlib.Path(os.environ.get("SA_SOURCE_VERDICTS") or (ROOT / "data" / "source_verdicts.jsonl")),
+            pathlib.Path(os.environ.get("SA_WITNESSES") or (ROOT / "data" / "witnesses.jsonl")),
+            pathlib.Path(os.environ.get("SA_WITNESS_CONFIRMED") or (ROOT / "data" / "witness_confirmed.jsonl")),
+            pathlib.Path(os.environ.get("SA_EDITIONS") or (ROOT / "configs" / "editions.json")),
+            ROOT / "configs" / "edition_rights.json"]
+
+
+def _rd_site(dbp) -> dict:
+    """DESK_READ_2026_12_12: {"codes", "at", "at_s", "when", "note"}: the texts in the site's working corpus. A scan by
+    the mirror's own rule (corpus_sync.live_docs: not retired, not withdrawn); an e-text witness by the newest successful
+    run that names it (_rd_runs: sent, or kept there as it is; until C32 a released witness waits). "at" the newest
+    successful run (its seconds "at_s"); "when" {witness: the run that decided it}. Read again when one of its files
+    changes, or the database did and READ_SITE_DB_EVERY_S passed: a poll that finds nothing changed reads no file.
+    Never raises."""
+    p = pathlib.Path(dbp)
+    key = (str(p),) + tuple(_rd_stat(f) for f in _rd_site_files())
+    dbkey = (_rd_stat(p), _rd_stat(str(p) + "-wal"))
+    c, now_ = _RD_SITE, time.time()
+    if c["res"] is not None and c["key"] == key and (c["dbkey"] == dbkey or now_ - c["at"] < READ_SITE_DB_EVERY_S):
+        return c["res"]
+    res = {"codes": set(), "at": "", "at_s": None, "when": {}, "note": ""}
+    try:
+        import corpus_sync as _cs
+        if not p.exists():
+            raise OSError("the database is not here")
+        con = sqlite3.connect(p.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)
+        try:
+            codes = [str(r[0]) for r in con.execute("SELECT code FROM docs") if r[0]]
+            live = {str(r[1]) for r in _cs.live_docs(con)}
+        finally:
+            con.close()
+        runs = _rd_runs()
+        wl = _bt_witnesses()
+        for code in codes:
+            if "__w_" not in code and code not in wl:
+                if code in live:
+                    res["codes"].add(code)
+            elif (runs["seen"].get(code) or (False, ""))[0]:
+                res["codes"].add(code)
+                res["when"][code] = runs["seen"][code][1]
+        res["at"] = runs["last"]
+        res["at_s"] = _rd_epoch(runs["last"], True)
+        if not runs["last"]:
+            res["note"] = ("the mirror's log (data\\corpus_sync_log.jsonl) has no successful run: no e-text witness is "
+                           "shown on the site")
+    except Exception as ex:
+        res["note"] = "which texts are on the site cannot be read here (%s: %s)" % (type(ex).__name__, str(ex)[:160])
+    c.update(at=now_, key=key, dbkey=dbkey, res=res)
+    return res
+
+
+def _rd_site_say(code: str, site: dict, changed_s):
+    """DESK_READ_2026_12_12: (the label, its title) of a text on the site; a text that changed after the run that put it
+    there (its register, its pages, its witness's lines; changed_s, this machine's seconds) is there "by the mirror's rule
+    (sent at its next run)", never claimed live."""
+    ref = site.get("when", {}).get(code) or site.get("at") or ""
+    ref_s = _rd_epoch(ref, True) if ref else None
+    if ref_s is None or (changed_s is not None and changed_s > ref_s):
+        return ("On the site (next run)", "By the mirror's rule (sent at its next run): it changed after the mirror's "
+                "last successful run%s" % ((" (%s)" % ref.replace("T", " ")) if ref else ""))
+    return ("On the site", "Its page in the working corpus on Srangam, for signed-in readers: by the mirror's rule, "
+            "sent by its run of %s" % ref.replace("T", " "))
+
+
+def _rd_known() -> set:
+    """DESK_READ_2026_12_12: the codes in the desk's database (its docs table), kept READ_TTL_S seconds; None when it
+    cannot be read (the links are then given as they are)."""
+    now_, k = time.time(), str(DESK_DB)
+    if _RD_KNOWN["key"] == k and now_ - _RD_KNOWN["at"] < READ_TTL_S:
+        return _RD_KNOWN["res"]
+    res = None
+    try:
+        p = pathlib.Path(DESK_DB)
+        if p.exists():
+            con = sqlite3.connect(p.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)
+            try:
+                res = {str(r[0]) for r in con.execute("SELECT code FROM docs") if r[0]}
+            finally:
+                con.close()
+    except sqlite3.Error:
+        res = None
+    _RD_KNOWN.update(at=now_, key=k, res=res)
+    return res
+
+
+_RD_PAGES = {"at": 0.0, "key": None, "res": {}}
+
+
+def _rd_changed() -> dict:
+    """DESK_READ_2026_12_12: {code: this machine's seconds of its last page file}: one listing of data/raw (the OCR's
+    pages, <doc>_<NNNN>.jsonl: the time of each text's highest-numbered page, one stat a text, never one a page: data/raw
+    holds 14,459 files) and of WITNESS_DIR (data/raw_witness: each witness's folder). A repair's pages are told by the
+    register. Read again when either folder changes, or after 10 minutes. Never raises."""
+    raw = pathlib.Path(READ_RAW_DIR) if READ_RAW_DIR is not None else ROOT / "data" / "raw"
+    wd = pathlib.Path(WITNESS_DIR)
+    k, now_ = (str(raw), _rd_stat(raw), str(wd), _rd_stat(wd)), time.time()
+    if _RD_PAGES["key"] == k and now_ - _RD_PAGES["at"] < 600.0:
+        return _RD_PAGES["res"]
+    out, top = {}, {}
+    try:
+        with os.scandir(str(raw)) as it:
+            for en in it:
+                n = en.name
+                if not n.endswith(".jsonl") or "_" not in n:
+                    continue
+                code, _sep, num = n[:-6].rpartition("_")
+                if num.isdigit() and (code not in top or int(num) > top[code][0]):
+                    top[code] = (int(num), n)
+    except OSError:
+        pass
+    for code, (_n, name) in top.items():
+        try:
+            out[code] = os.stat(str(raw / name)).st_mtime
+        except OSError:
+            continue
+    try:
+        with os.scandir(str(wd)) as it:
+            for en in it:
+                try:
+                    out[en.name] = max(out.get(en.name, 0.0), en.stat().st_mtime)
+                except OSError:
+                    continue
+    except OSError:
+        pass
+    _RD_PAGES.update(at=now_, key=k, res=out)
+    return out
+
+
+def _rd_n(x) -> int:
+    return int(x) if isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 else 0
+
+
+def _rd_counts() -> dict:
+    """DESK_READ_2026_12_12: the snapshot data\\desk_counts.json: {"ok", "why" (missing | unreadable), "docs": {code:
+    counts}, "as_of", "age_s", "secs", "missing", "errors", "_key"}; read again only when the file changes. Never
+    raises."""
+    p = pathlib.Path(READ_COUNTS_FILE)
+    try:
+        st = p.stat()
+    except OSError:
+        return {"ok": False, "why": "missing", "docs": {}, "_key": None, "age_s": None}
+    key = (str(p), st.st_mtime_ns, st.st_size)
+    if _RD_COUNTS["key"] != key:
+        d = _rd_json(p)
+        if isinstance(d, dict) and isinstance(d.get("docs"), dict):
+            res = {"ok": True, "why": "", "docs": {str(c): x for c, x in d["docs"].items() if isinstance(x, dict)},
+                   "as_of": str(d.get("as_of") or "")[:19], "secs": d.get("secs") if isinstance(d.get("secs"), (int, float))
+                   else None, "missing": [str(x) for x in d.get("missing") or [] if isinstance(x, str)][:10],
+                   "errors": [str(x)[:200] for x in d.get("errors") or [] if isinstance(x, str)][:10], "_key": key,
+                   "mtime": st.st_mtime}
+        else:
+            res = {"ok": False, "why": "unreadable", "docs": {}, "_key": key, "mtime": st.st_mtime}
+        _RD_COUNTS.update(key=key, res=res)
+    res = dict(_RD_COUNTS["res"])
+    res["age_s"] = max(0.0, time.time() - float(res.get("mtime") or 0))
+    return res
+
+
+def _rd_counts_job() -> str:
+    """DESK_READ_2026_12_12: the counts' desk job running or waiting (kind repair, doc desk_counts), or ''."""
+    with JOBS_LOCK:
+        for j in JOBS.values():
+            if j.ok is None and j.kind == "repair" and j.doc == "desk_counts":
+                return j.id
+    return ""
+
+
+def _rd_counts_start() -> str:
+    """DESK_READ_2026_12_12: python scripts\\desk_counts.py as a desk job (free, read only), one at a time: the job."""
+    with _RD_RUN_LOCK:
+        jid = _rd_counts_job()
+        if jid:
+            return jid
+        return launch("repair", "desk_counts", py(script("desk_counts.py"), "--db", str(DESK_DB), "--out",
+                                                   str(READ_COUNTS_FILE)), mode="desk_counts")
+
+
+def _rd_counts_auto(snap: dict) -> str:
+    """DESK_READ_2026_12_12: the build a page starts by itself when the snapshot is missing, unreadable or older than
+    READ_COUNTS_MAX_AGE_S, for a request to this desk by its own name (_bt_local_host), at most every READ_AUTO_EVERY_S;
+    the job running, or ''. Never raises."""
+    try:
+        jid = _rd_counts_job()
+        if jid:
+            return jid
+        old = not snap.get("ok") or float(snap.get("age_s") or 0) > READ_COUNTS_MAX_AGE_S
+        if old and _bt_local_host() and time.time() - _RD_AUTO["at"] > READ_AUTO_EVERY_S:
+            _RD_AUTO["at"] = time.time()
+            return _rd_counts_start()
+    except Exception:
+        pass
+    return ""
+
+
+_RD_COUNTS_JS = """<script>/* DESK_READ_2026_12_12: Refresh counts (free): scripts\\desk_counts.py as a desk job; read again when it ends */
+function rdCountsWatch(id){
+  fetch('/api/job/' + encodeURIComponent(id)).then(function(r){ return r.json(); }).then(function(j){
+    var o = document.getElementById('rdcout');
+    if (j.error){ if (o) o.textContent = 'the job is not known here: ' + j.error; return; }
+    if (j.state === 'done'){
+      if (o) o.textContent = j.ok ? 'counted: the page reads them again' : 'it did not finish (the History has why)';
+      if (j.ok) setTimeout(function(){ location.reload(); }, 800);
+      return;
+    }
+    if (o) o.textContent = 'counting (free; a minute or so)...';
+    setTimeout(function(){ rdCountsWatch(id); }, 3000);
+  }).catch(function(){ setTimeout(function(){ rdCountsWatch(id); }, 5000); });
+}
+function rdCounts(btn){
+  btn.disabled = true;
+  var o = document.getElementById('rdcout');
+  if (o) o.textContent = 'starting...';
+  fetch('/api/read/counts', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})
+    .then(function(r){ return r.json(); }).then(function(d){
+      if (!d.job){ if (o) o.textContent = 'Could not start: ' + (d.error || 'unknown'); btn.disabled = false; return; }
+      rdCountsWatch(d.job);
+    }).catch(function(e){ if (o) o.textContent = 'Request failed: ' + e; btn.disabled = false; });
+}
+(function(){ var r = document.getElementById('rdcounts'); if (r && r.getAttribute('data-job')) rdCountsWatch(r.getAttribute('data-job')); })();
+</script>"""
+
+
+def _rd_counts_html(snap: dict, job: str, e) -> str:
+    """DESK_READ_2026_12_12: the time the counts are of, with Refresh counts (free); a build going said so. Styled in
+    place: /read and /library alike."""
+    btn = ('<button onclick="rdCounts(this)" style="background:#1e1b16;border:1px solid #2a271f;color:#ede4cc;'
+           'border-radius:7px;padding:4px 10px;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer" '
+           'title="python scripts\\desk_counts.py: one grouped query a table, read only; a minute or so on a cold disk">'
+           'Refresh counts (free)</button> <span id="rdcout">%s</span>' % ("counting (free; a minute or so)..." if job
+                                                                          else ""))
+    old = False
+    if snap.get("ok"):
+        old = float(snap.get("age_s") or 0) > READ_COUNTS_MAX_AGE_S
+        say = ("The counts are of <b>%s</b> (data\\desk_counts.json%s; read again every %d hours%s)." % (
+            e(str(snap.get("as_of") or "?").replace("T", " ")), (", counted in %.1f s" % snap["secs"])
+            if snap.get("secs") is not None else "", int(READ_COUNTS_MAX_AGE_S // 3600),
+            (": older than that, being read again now" if job else ": older than that, press Refresh") if old else ""))
+        say += "".join(" The %s table is not in the database." % e(m) for m in snap.get("missing") or [])
+        say += "".join(" It could not count %s." % e(x) for x in snap.get("errors") or [])
+    else:
+        say = ("The counts are %s yet: %s" % (
+            "not built" if snap.get("why") == "missing" else "not readable (data\\desk_counts.json)",
+            "they are being counted now (free; a minute or so); the page reads them when that ends." if job else
+            "press Refresh counts (free)."))
+    return ('<p id="rdcounts" data-job="%s" style="font-family:\'Inter\',system-ui,sans-serif;font-size:12px;margin:6px 0 '
+            '12px;color:%s">%s %s</p>%s' % (e(job or ""), "#e6c27a" if old or not snap.get("ok") else "#8a7d66", say, btn,
+                                             _RD_COUNTS_JS))
+
+
+def _rd_lib_counts(db_path, con, title_expr):
+    """DESK_READ_2026_12_12: the Library's totals from the snapshot when it is asked for the desk's own database
+    (DESK_DB): {"rows": [(code, title, category, passages, English)], "hi": {code: Hindi rows}, "qa": {code: mean QA},
+    "snap", "job"}, the texts and their titles from docs (no scan); None for another database (a copy, a test), counted
+    there as before."""
+    try:
+        if pathlib.Path(db_path).resolve() != pathlib.Path(DESK_DB).resolve():
+            return None
+    except (OSError, ValueError):
+        return None
+    snap = _rd_counts()
+    job = _rd_counts_auto(snap)
+    docs = snap.get("docs") or {}
+    rows = []
+    for code, title, cat in (con.execute(
+            "SELECT d.code, %s, COALESCE(d.category,'other') FROM docs d WHERE d.code NOT LIKE '%%-RETIRED' "
+            "ORDER BY COALESCE(d.category,'other'), d.code" % title_expr) if snap.get("ok") else []):   # not counted: none
+        n = docs.get(code) or {}
+        rows.append((code, title, cat, _rd_n(n.get("passages")), _rd_n(n.get("en_all"))))
+    return {"rows": rows, "hi": {c: _rd_n(n.get("hi_all")) for c, n in docs.items() if _rd_n(n.get("hi_all"))},
+            "qa": {c: round(float(n["qa"]), 2) for c, n in docs.items() if isinstance(n.get("qa"), (int, float))
+                   and not isinstance(n.get("qa"), bool)}, "snap": snap, "job": job}
+
+
+@app.post("/api/read/counts")
+def api_read_counts():
+    """DESK_READ_2026_12_12: Refresh counts (free): python scripts\\desk_counts.py as a desk job (kind repair, doc
+    desk_counts), one at a time (a second press gets the first job). The rules of /api/witness-first/confirm: local only,
+    a JSON request from this desk's own page; nothing of the body is read."""
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return jsonify({"error": "local only"}), 403
+    if not request.is_json or not _wf_same_origin():
+        return jsonify({"error": "a JSON request from this desk's own page only"}), 403
+    return jsonify({"job": _rd_counts_start(), "kind": "repair", "step": "desk_counts"})
+
+
+_RD_REG = {"key": None, "res": None}
+_RD_WAT = {"key": None, "res": None}
+
+
+def _rd_register(folder) -> dict:
+    """DESK_READ_2026_12_12: {doc: its latest record} of data/source_verdicts.jsonl beside the database, released and
+    restored too (_source_verdicts keeps only the states that hold a text); read again only when the file changes."""
+    f = pathlib.Path(folder) / "source_verdicts.jsonl"
+    k = (str(f), _rd_stat(f))
+    if _RD_REG["key"] != k:
+        last = {}
+        for r in _bt_jsonl(f)[0]:
+            if r.get("doc"):
+                last[str(r["doc"])] = r
+        _RD_REG.update(key=k, res=last)
+    return _RD_REG["res"]
+
+
+def _rd_wit_at() -> dict:
+    """DESK_READ_2026_12_12: {witness: this machine's seconds of its newest line in data/witnesses.jsonl} (an ingest, a
+    mend); read again only when the file changes."""
+    k = (str(WITNESSES_LOG), _rd_stat(WITNESSES_LOG))
+    if _RD_WAT["key"] != k:
+        out = {}
+        for r in _bt_jsonl(WITNESSES_LOG)[0]:
+            w, t = str(r.get("witness") or ""), _rd_epoch(r.get("at"), False)
+            if w and t is not None and t > out.get(w, 0.0):
+                out[w] = t
+        _RD_WAT.update(key=k, res=out)
+    return _RD_WAT["res"]
+
+
+def _rd_changed_s(code: str, reg: dict, wat: dict, pages: dict):
+    """DESK_READ_2026_12_12: this machine's seconds of the newest change of a text the desk knows of: its register's
+    latest record, its newest page file, its witness's newest line; None when none is known."""
+    ts = [t for t in (_rd_epoch((reg.get(code) or {}).get("at"), False), (pages or {}).get(code), wat.get(code))
+          if t is not None]
+    return max(ts) if ts else None
+
+
+def _rd_state_of(code: str, witness: bool, rec: dict) -> str:
+    st = (rec or {}).get("status")
+    if st in ("witness", "in_repair", "withdrawn"):
+        return st
+    if st == "set_aside":
+        return "held"
+    if witness and st != "released":   # a witness travels once the register says released (corpus_sync.witness_plan)
+        return "witness"
+    return "released"
+
+
+def _rd_state(fresh: bool = False) -> dict:
+    """DESK_READ_2026_12_12: {"rows", "at", "secs", "notes", "site_at", "error", "counts", "job"}: every text of the
+    database (its docs table, read now) with its counts (the snapshot) and its ways to read it. Kept READ_TTL_S seconds,
+    or until the snapshot changes; never raises, never counts."""
+    now_, snap = time.time(), _rd_counts()
+    key = (str(DESK_DB), snap.get("_key"))
+    job = _rd_counts_auto(snap)
+    if not fresh and _RD_CACHE["res"] is not None and _RD_CACHE["key"] == key and now_ - _RD_CACHE["at"] < READ_TTL_S:
+        return dict(_RD_CACHE["res"], job=job, counts=snap)
+    res = {"rows": [], "at": time.strftime("%Y-%m-%d %H:%M:%S"), "secs": 0.0, "notes": [], "site_at": "", "error": None,
+           "counts": snap, "job": job}
+    try:
+        dbp = pathlib.Path(DESK_DB)
+        docs = []
+        if not dbp.exists():
+            res["notes"].append("the database is not here (%s)" % dbp)
+        else:
+            con = sqlite3.connect(dbp.resolve().as_uri() + "?mode=ro", uri=True, timeout=10)
+            try:
+                docs = [str(r[0]) for r in con.execute("SELECT code FROM docs ORDER BY code")
+                        if r[0] and not str(r[0]).endswith("-RETIRED")]
+            except sqlite3.Error as ex:
+                res["notes"].append("the docs table cannot be read (%s): no texts" % ex)
+            finally:
+                con.close()
+        counts = snap.get("docs") or {}
+        reg, titles, wl = _rd_register(dbp.parent), _desk_titles(), _bt_witnesses()
+        wat, pages = _rd_wit_at(), _rd_changed()
+        eds, ed_note = _rd_editions()
+        if ed_note:
+            res["notes"].append(ed_note)
+        made = _rd_made(docs)
+        site = _rd_site(dbp) if docs else {"codes": set(), "at": "", "note": ""}
+        if site["note"]:
+            res["notes"].append(site["note"])
+        res["site_at"] = site["at"]
+        have = set(docs)
+        w_of = {w: i["scan"] for w, i in wl.items()}
+        for c in docs:
+            if "__w_" in c and c not in w_of:
+                w_of[c] = c.rsplit("__w_", 1)[0]
+        pairs = {}
+        for w, s_ in w_of.items():
+            pairs.setdefault(s_, []).append(w)
+        for c in docs:
+            wit = c in w_of
+            site_ = ((wl.get(c) or {}).get("site") or (c.rsplit("__w_", 1)[1] if "__w_" in c else "")) if wit else ""
+            base = w_of[c] if wit else c
+            title = titles.get(c)
+            if not title:
+                title = ((titles.get(base) or base) + (" (the GRETIL e-text)" if site_.startswith("gretil") else
+                                                       " (the e-text)")) if wit else c
+            n = counts.get(c)
+            cv = (n or {}).get("sc") if isinstance((n or {}).get("sc"), dict) else {}
+            rec = reg.get(c) or {}
+            res["rows"].append({
+                "doc": c, "title": str(title), "kind": "witness" if wit else "scan", "site_label": (
+                    "GRETIL e-text" if site_.startswith("gretil") else "e-text") if wit else "",
+                "pair": [w_of[c]] if wit else [w for w in pairs.get(c, []) if w != c],
+                "have": {p: p in have for p in ([w_of[c]] if wit else pairs.get(c, []))},
+                "counted": n is not None, "mula": _rd_n((n or {}).get("mula")), "en": _rd_n((n or {}).get("en")),
+                "hi": _rd_n((n or {}).get("hi")), "sc": _rd_n(cv.get("verses")), "sc_passed": _rd_n(cv.get("passed")),
+                "sc_flagged": _rd_n(cv.get("flagged")),
+                "state": _rd_state_of(c, wit, rec), "state_at": str(rec.get("at") or "")[:10],
+                "state_why": str(rec.get("reason") or "")[:300],
+                "editions": eds.get(c) or [], "made": c in made, "on_site": c in site["codes"],
+                "site_say": _rd_site_say(c, site, _rd_changed_s(c, reg, wat, pages)) if c in site["codes"] else None,
+                "sort": (str(titles.get(base) or base).casefold(), base, 1 if wit else 0, c)})
+        res["rows"].sort(key=lambda r: r["sort"])
+    except Exception as ex:   # the page is never stopped by what it reads
+        res["error"] = "%s: %s" % (type(ex).__name__, str(ex)[:300])
+    res["secs"] = round(time.time() - now_, 2)
+    _RD_CACHE.update(at=now_, key=key, res=res)
+    return res
+
+
+def _rd_links_html(r: dict, e) -> str:
+    """DESK_READ_2026_12_12: a row's ways to read its text."""
+    q = e(_rd_q(r["doc"]))
+    h = ['<a class="rdgo" href="/reader/%s" target="_blank" title="The Sanskrit, its IAST, the working English and the '
+         'Hindi, verse by verse (and the scholarly English of a verse, where it has one)">Read</a>' % q]
+    if r["sc"]:
+        h.append('<a class="rdgo" href="/scholar/%s" target="_blank" title="The scholarly English beside the Sanskrit, '
+                 'verse by verse, with its notes and doubts">Scholarly English</a> <a href="/scholar/%s/prose" '
+                 'target="_blank" class="small">as prose</a>' % (q, q))
+    if r["made"]:
+        h.append('<a class="rdgo" href="/desk/%s/edition" target="_blank" title="The newest scholarly edition made on '
+                 'its desk page (exports)">Edition</a>' % q)
+    elif r["sc"]:
+        h.append('<a class="small" href="/desk/%s" target="_blank" title="No edition made yet: its desk page makes it '
+                 '(free)">Edition: make it</a>' % q)
+    if r["on_site"]:
+        lbl, tip = r.get("site_say") or ("On the site", "")
+        h.append('<a class="rdgo" href="%s/corpus/%s" target="_blank" rel="noopener" title="%s">%s</a>' % (
+            READ_SITE, q, e(tip), e(lbl)))
+    h.append('<a class="small" href="/desk/%s" target="_blank">its desk page</a>' % q)
+    return " ".join(h)
+
+
+def _rd_row(r: dict, e) -> str:
+    q = e(_rd_q(r["doc"]))
+    pct = (100.0 * r["en"] / r["mula"]) if r["mula"] else 0.0
+    if r["kind"] == "witness":
+        kind = '%s witness of %s' % (e(r["site_label"]), ", ".join(
+            ('<a href="/reader/%s" target="_blank">%s</a>' % (e(_rd_q(p)), e(p))) if r["have"].get(p) else
+            ('%s <span class="small">(not in the database)</span>' % e(p)) for p in r["pair"]) or "-")
+    else:
+        kind = "scan" + (('<br><span class="small">its e-text: %s</span>' % ", ".join(
+            '<a href="/reader/%s" target="_blank">%s</a>' % (e(_rd_q(p)), e(p)) for p in r["pair"]))
+            if r["pair"] else "")
+    eds = []
+    for x in r["editions"]:
+        more = ", ".join(v for v in (("pages " + x["pages"]) if x["pages"] else "",
+                                      ("%d verses" % x["verses"]) if x["verses"] else "") if v)
+        if x["published"]:
+            eds.append('<a href="%s" target="_blank" rel="noopener">%s</a>%s%s' % (
+                e(x["url"]), e(x["title"]), (' <span class="small">%s</span>' % e(more)) if more else "",
+                (' <a class="small" href="%s" target="_blank" rel="noopener">as prose</a>' % e(x["prose"]))
+                if x["prose"] else ""))
+        else:
+            eds.append('%s <span class="small">enabled in configs\\editions.json, not yet on the site (python '
+                       'scripts\\publish_editions.py)</span>' % e(x["title"]))
+    st = r["state"]
+    stt = e(("%s%s" % (r["state_why"], (" (%s)" % r["state_at"]) if r["state_at"] else "")).strip() or _RD_STATES[st])
+    hay = " ".join([r["title"], r["doc"]] + list(r["pair"]) + [x["title"] for x in r["editions"]]).lower()
+    nc = "-" if r["counted"] else '<span class="small">not counted yet</span>'
+    return ('<tr class="rdrow" id="rd-%s" data-kind="%s" data-en="%s" data-rel="%s" data-q="%s"><td><b>%s</b>%s</td>'
+            '<td>%s</td><td class="num">%s</td><td class="num">%s</td><td class="num">%s</td><td class="num">%s</td>'
+            '<td><span class="chip rd-%s" title="%s">%s</span></td><td>%s</td><td class="rdlinks">%s</td></tr>' % (
+                e(r["doc"]), e(r["kind"]), "1" if r["en"] else "0", "1" if st == "released" else "0", e(hay),
+                e(r["title"]), ('<br><span class="small">%s</span>' % e(r["doc"])) if r["title"] != r["doc"] else "",
+                kind, ("{:,}".format(r["mula"])) if r["mula"] else nc,
+                ("{:,} <span class=\"small\">{:.0f}%</span>".format(r["en"], pct)) if r["mula"] else nc,
+                ("{:,}".format(r["hi"])) if r["hi"] else nc,
+                ("{:,} <span class=\"small\">({:,} passed, {:,} flagged)</span>".format(
+                    r["sc"], r["sc_passed"], r["sc_flagged"])) if r["sc"] else nc,
+                e(st), stt, e(_RD_STATES[st]), "<br>".join(eds) or '<span class="small">-</span>',
+                _rd_links_html(r, e)))
+
+
+_RD_CSS = ("<style>/* DESK_READ_2026_12_12 */.num{text-align:right;white-space:nowrap}.rdlinks a{margin-right:6px}"
+           ".rdgo{display:inline-block;padding:1px 7px;border:1px solid var(--border);border-radius:5px;"
+           "margin:1px 4px 2px 0}"
+           ".rdgo:hover{border-color:var(--gold)}.rd-released{background:rgba(120,200,160,.15);color:var(--green)}"
+           ".rd-witness{background:rgba(120,160,200,.15);color:#a9c7e8}.rd-in_repair{background:rgba(230,194,122,.15);"
+           "color:var(--amber)}.rd-withdrawn,.rd-held{background:rgba(220,90,90,.15);color:var(--red)}"
+           ".rdbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0;font-size:12.5px}"
+           ".rdbar select,.rdbar input[type=search]{background:var(--card2);color:var(--cream);border:1px solid "
+           "var(--border);border-radius:6px;padding:5px 7px;font:inherit;font-size:12.5px}"
+           ".rdbar input[type=search]{width:260px}.rdchips span{margin-right:14px}</style>")
+_RD_JS = """<script>/* DESK_READ_2026_12_12: the filters, in the page; nothing is fetched */
+function rdFilter(){
+  var k = document.getElementById('rdkind').value, en = document.getElementById('rden').checked;
+  var rel = document.getElementById('rdrel').checked;
+  var q = (document.getElementById('rdq').value || '').toLowerCase().trim();
+  var rows = document.querySelectorAll('tr.rdrow'), n = 0;
+  for (var i = 0; i < rows.length; i++){
+    var r = rows[i], ok = (!k || r.getAttribute('data-kind') === k) && (!en || r.getAttribute('data-en') === '1')
+      && (!rel || r.getAttribute('data-rel') === '1') && (!q || (r.getAttribute('data-q') || '').indexOf(q) >= 0);
+    r.style.display = ok ? '' : 'none';
+    if (ok) n++;
+  }
+  document.getElementById('rdn').textContent = n + ' of ' + rows.length + ' shown';
+}
+</script>"""
+
+
+def _rd_body(s: dict, e) -> str:
+    rows = s.get("rows") or []
+    h = [_RD_CSS, '<p class="intro">Every text of the database and the ways to read it. <b>Read</b>: the reader, the '
+         'Sanskrit beside its IAST, the working English (one pass, the draft every text gets) and the Hindi, verse by '
+         'verse. <b>Scholarly English</b>: the English made for study, with its notes and doubts, verse by verse or as '
+         'prose. <b>Edition</b>: the newest scholarly edition made on the text\'s desk page (a file in exports). '
+         '<b>Published</b>: the edition on Srangam, open to everyone (<a href="%s/editions" target="_blank" '
+         'rel="noopener">its editions</a>). <b>On the site</b>: the text\'s page in the working corpus on Srangam, for '
+         'signed-in readers. Read only.</p>' % READ_SITE]
+    h.append(_rd_counts_html(s.get("counts") or {}, s.get("job") or "", e))
+    h.append('<p class="small">The texts, the register, the witnesses and the editions as of %s (read in %.2f s; again '
+             'every %d s, or <a href="/read?fresh=1">now</a>). On the site: by the mirror\'s rule and its last run%s.</p>'
+             % (e(s.get("at") or "?"), float(s.get("secs") or 0), int(READ_TTL_S),
+                (" (%s)" % e(str(s["site_at"]).replace("T", " ")[:20])) if s.get("site_at") else ""))
+    if s.get("error"):
+        h.append('<p class="warn">The page could not read everything: %s</p>' % e(s["error"]))
+    for n in s.get("notes") or []:
+        h.append('<p class="warn">%s</p>' % e(n))
+    pub = sum(1 for r in rows for x in r["editions"] if x["published"])
+    h.append('<div class="rdchips small"><span><b>%d</b> texts</span><span><b>%d</b> with English</span><span><b>%d'
+             '</b> with scholarly English</span><span><b>%d</b> editions made</span><span><b>%d</b> published</span>'
+             '<span><b>%d</b> on the site</span><span><b>%d</b> e-text witnesses</span></div>' % (
+                 len(rows), sum(1 for r in rows if r["en"]), sum(1 for r in rows if r["sc"]),
+                 sum(1 for r in rows if r["made"]), pub, sum(1 for r in rows if r["on_site"]),
+                 sum(1 for r in rows if r["kind"] == "witness")))
+    h.append('<div class="rdbar"><label>Kind <select id="rdkind" onchange="rdFilter()"><option value="">all</option>'
+             '<option value="scan">scans</option><option value="witness">e-text witnesses</option></select></label>'
+             '<label><input type="checkbox" id="rden" onchange="rdFilter()"> with English</label><label><input '
+             'type="checkbox" id="rdrel" onchange="rdFilter()"> released</label><input type="search" id="rdq" '
+             'placeholder="find a title or a code" oninput="rdFilter()" aria-label="find a title or a code"><span '
+             'class="small" id="rdn">%d of %d shown</span></div>' % (len(rows), len(rows)))
+    body = "".join(_rd_row(r, e) for r in rows)
+    h.append('<div class="scroll"><table><thead><tr><th>Text</th><th>Kind</th><th class="num">Verses</th>'
+             '<th class="num">English</th><th class="num">Hindi</th><th class="num">Scholarly English</th>'
+             '<th>The register</th><th>Published edition</th><th>Read it</th></tr></thead><tbody>%s</tbody></table></div>' % (
+                 body or '<tr><td colspan="9" class="small">No text in the database.</td></tr>'))
+    return "".join(h)
+
+
+@app.get("/read")
+def read_page():
+    """DESK_READ_2026_12_12: every text and the ways to read it (the reader, the scholarly English, the edition made,
+    the published edition, the site). Read only; never fails whole (?fresh=1 reads again now)."""
+    import html as _h
+    e = lambda s_: _h.escape(str(s_), quote=True)
+    try:
+        body = _rd_body(_rd_state(fresh=request.args.get("fresh") == "1"), e)
+    except Exception as ex:
+        body = '<p class="warn">This page could not be drawn: %s</p>' % e("%s: %s" % (type(ex).__name__, str(ex)[:300]))
+    return Response(_desk_head("Read the texts") + body + "</main>" + _RD_JS + "</body></html>", mimetype="text/html")
+
+
+def _rd_status(rows: list, dbp) -> list:
+    """DESK_READ_2026_12_12: each row of /api/status with "read" where there is more to read than the reader:
+    {"edition": true (made), "published": [{"title", "url"}], "site": its page in the site's working corpus}; the rows
+    as they were on any error. Nothing is written."""
+    try:
+        codes = [r.get("doc") for r in rows if isinstance(r, dict) and r.get("doc")]
+        if not codes:
+            return rows
+        made, (eds, _n), site = _rd_made(codes), _rd_editions(), _rd_site(dbp)
+        reg, wat = _rd_register(pathlib.Path(dbp).parent), _rd_wit_at()
+        out = []
+        for r in rows:
+            c = r.get("doc") if isinstance(r, dict) else None
+            x = {}
+            if c in made:
+                x["edition"] = True
+            pub = [{"title": y["title"], "url": y["url"]} for y in eds.get(c) or [] if y["published"]]
+            if pub:
+                x["published"] = pub
+            if c in site["codes"]:
+                x["site"] = "%s/corpus/%s" % (READ_SITE, _rd_q(c))
+                act = r.get("last_activity") if isinstance(r.get("last_activity"), (int, float)) else None
+                lbl, tip = _rd_site_say(c, site, _rd_changed_s(c, reg, wat, {c: act} if act else {}))
+                if lbl != "On the site":
+                    x["site_next"] = True
+                x["site_title"] = tip
+            if x:
+                r = dict(r)
+                r["read"] = x
+            out.append(r)
+        return out
+    except Exception:
+        return rows
+
+
+def _rd_pair_links(e, *pairs) -> str:
+    """DESK_READ_2026_12_12: links to read a scan and its witness, on /witness-first and /batches; a text not in the
+    database (_rd_known) is named, "(not in the database)", as /read does."""
+    known = _rd_known()
+    h = []
+    for lbl, c in pairs:
+        if not c:
+            continue
+        if known is None or c in known:
+            h.append('<a href="/reader/%s" target="_blank">%s</a>' % (e(_rd_q(c)), e(lbl)))
+        else:
+            h.append('%s: %s <span class="muted">(not in the database)</span>' % (e(lbl), e(c)))
+    return ('<div class="rdpair" style="margin-top:3px;font-size:11px">%s</div>' % " &middot; ".join(h)) if h else ""
+
 
 # Write the static HTML to disk only if it doesn't already exist
 # (dashboard_static.html is maintained separately; don't overwrite it on startup)

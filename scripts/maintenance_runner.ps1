@@ -27,7 +27,7 @@ function Test-Writer($after) {
     } catch {
         return $false
     }
-    $w = @(@($now.running) | Where-Object { $_.kind -ne "ocr" })
+    $w = @(@($now.running) | Where-Object { $_.kind -ne "ocr" } | Where-Object { [string]$_.doc -ne "desk_counts" })   # DESK_READ_2026_12_12
     if ($w.Count -eq 0) { return $false }
     $what = (@($w | Select-Object -First 3 | ForEach-Object { [string]$_.kind + " " + [string]$_.doc }) -join ", ")
     Log ("SKIP rest after step " + $after + ": the dashboard started " + $what + " - the next tick goes on")
@@ -52,9 +52,10 @@ try {
     # DESK_HEAL_2026_10_10: an OCR job writes page files only, never the database, so it does not hold
     # maintenance. One OCR of 1,983 pages (Yoga Vasistha) held every run from 2026-10-09 15:00: no new
     # vectors, QA or names for a day.
-    $writers = @(@($r.running) | Where-Object { $_.kind -ne "ocr" })
+    # DESK_READ_2026_12_12: nor does the counts' job (doc desk_counts, scripts\desk_counts.py): it only reads the database
+    $writers = @(@($r.running) | Where-Object { $_.kind -ne "ocr" } | Where-Object { [string]$_.doc -ne "desk_counts" })
     if ($writers.Count -gt 0) { Log "SKIP: dashboard busy ($busy job(s) running/queued)"; exit 0 }
-    if ($busy -gt 0) { Log "dashboard runs $busy OCR job(s) only (page files, not the database) - ok to maintain" }
+    if ($busy -gt 0) { Log "dashboard runs $busy OCR job(s) only (page files, not the database) or the counts (a reader) - ok to maintain" }
     else { Log "dashboard idle (0 jobs) - ok to maintain" }
 } catch {
     Log "dashboard not reachable - proceeding (no in-process writer)"
